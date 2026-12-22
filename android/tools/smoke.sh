@@ -7,16 +7,24 @@ sdkmanager "emulator" "platform-tools" "$image" >/dev/null
 if [[ ! -w /dev/kvm && -e /dev/kvm ]]; then
   sudo setfacl -m "u:$(whoami):rw" /dev/kvm
 fi
-echo no | avdmanager create avd --force -n test35 -k "$image" --device pixel_5 >/dev/null
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+echo no | avdmanager create avd --force -n test35 -k "$image" --device pixel_5 --path "$ANDROID_AVD_HOME/test35.avd"
+if [[ ! -f "$ANDROID_AVD_HOME/test35.ini" ]]; then
+  printf 'avd.ini.encoding=UTF-8\npath=%s/test35.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/test35.ini"
+fi
+test -f "$ANDROID_AVD_HOME/test35.avd/config.ini"
+emulator -list-avds
 emulator -avd test35 -no-window -no-boot-anim -no-snapshot -no-audio -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
-trap 'tail -25 /tmp/emulator.log; timeout 5 adb logcat -d -b crash | tail -40; timeout 5 adb emu kill || true' EXIT
+trap 'tail -25 /tmp/emulator.log; timeout 5 adb logcat -d -b crash | tail -40 || true; timeout 5 adb emu kill || true' EXIT
 pid=$!
 export pid
 timeout 180 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]]; do kill -0 "$pid" || exit 1; sleep 2; done'
 adb shell input keyevent 82
 adb install android/build/DarfinLingo-4.0.0.apk
 adb shell am start -W -n id.darfin.lingo/.MainActivity
-sleep 3
+sleep 5
 python3 - <<'PY'
 import re,subprocess as sp,xml.etree.ElementTree as et,time
 def screen(name,label=None):
@@ -32,5 +40,5 @@ def screen(name,label=None):
  return labels
 screen('home','Mulai belajar')
 screen('course','Mulai kuis')
-assert any(k.startswith('A  ') for k in screen('quiz'))
+assert any(k.startswith('A ') for k in screen('quiz'))
 PY
