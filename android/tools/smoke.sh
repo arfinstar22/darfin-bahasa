@@ -8,9 +8,11 @@ if [[ ! -w /dev/kvm && -e /dev/kvm ]]; then
   sudo setfacl -m "u:$(whoami):rw" /dev/kvm
 fi
 echo no | avdmanager create avd --force -n test35 -k "$image" --device pixel_5 >/dev/null
-emulator -avd test35 -no-window -no-boot-anim -no-snapshot -noaudio -no-metrics -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
-trap 'tail -25 /tmp/emulator.log; adb logcat -d -b crash | tail -40; adb emu kill || true' EXIT
-timeout 180 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]]; do sleep 2; done'
+emulator -avd test35 -no-window -no-boot-anim -no-snapshot -no-audio -gpu swiftshader_indirect > /tmp/emulator.log 2>&1 &
+trap 'tail -25 /tmp/emulator.log; timeout 5 adb logcat -d -b crash | tail -40; timeout 5 adb emu kill || true' EXIT
+pid=$!
+export pid
+timeout 180 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]]; do kill -0 "$pid" || exit 1; sleep 2; done'
 adb shell input keyevent 82
 adb install android/build/DarfinLingo-4.0.0.apk
 adb shell am start -W -n id.darfin.lingo/.MainActivity

@@ -28,3 +28,4 @@ Contoh: `python3 scripts/import-resources.py --sentences sentences_detailed.csv 
 
 - [NusaX Lexicon](https://github.com/IndoNLP/nusax/tree/main/datasets/lexicon), Winata dkk. (2023), CC BY-SA sesuai repositori. Sebanyak 1.210 pasangan dipilih dari sepuluh bahasa daerah. Kosakata dikelompokkan menurut tema dan disaring untuk mengurangi pengulangan terhadap data riset. ID baris sumber tetap disimpan. Jalankan `python3 scripts/expand-lexicon.py /path/to/nusax/datasets/lexicon`. Adaptasi ini tetap CC BY-SA.
 - `public/data/advanced.js` menambahkan 360 contoh yang disusun untuk 12 bahasa, mencakup jadwal, perjalanan, posisi dan keputusan. Perbedaan ragam atau konteks bisa memengaruhi makna. Tinjauan penutur tetap diperlukan.
+- Soal kalimat memakai adaptasi CC BY-SA dari 30 kalimat Indonesia NusaX-MT untuk membentuk pilihan jawaban. Pilihan pengecoh tidak ditambahkan sebagai kosakata.

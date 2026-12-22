@@ -34,3 +34,11 @@ test('a US course will not use an arbitrary English voice',()=>{
  assert.equal(matchVoice(l,[gb]),null);
  assert.equal(matchVoice(l,[gb,us]),us);
 });
+test('all 330 corpus exercises have five distinct edits within the same sentence',()=>{
+ const corpus=JSON.parse(fs.readFileSync('public/data/nusax.json','utf8'));
+ for(const c of Object.values(corpus).flat()){
+  const alternatives=distractorsFor(c,[c]);
+  assert.equal(alternatives.length,5,c.id);
+  assert.equal(new Set([c.meaning,...alternatives.map(x=>x.meaning)].map(normal)).size,6,c.id);
+ }
+});
