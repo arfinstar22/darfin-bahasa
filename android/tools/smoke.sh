@@ -26,7 +26,13 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 sleep 10
-adb install "${APK_PATH:-android/build/DarfinLingo-4.4.0.apk}"
+if [ -n "${PREVIOUS_APK:-}" ]; then
+  python3 android/tools/upgrade-check.py "$PREVIOUS_APK" "$APK_PATH"
+  # Reset only the disposable emulator, after proving user data survived.
+  adb shell pm clear id.darfin.lingo
+else
+  adb install "${APK_PATH:-android/build/DarfinLingo-4.4.0.apk}"
+fi
 adb shell am start -W -n id.darfin.lingo/.MainActivity
 sleep 5
 python3 - <<'PY'
