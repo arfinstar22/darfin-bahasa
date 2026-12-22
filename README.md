@@ -16,6 +16,16 @@ Platform pembelajaran bahasa dunia dan Nusantara berbahasa Indonesia, offline-fi
 
 Mode: jalur belajar, kuis, menyusun kalimat, flashcard SM-2, kamus frasa, target harian, tantangan, placement diagnostik frasa (bukan CEFR), mendengarkan dan speaking dengan dukungan browser, catatan grammar, tema gelap, ekspor progres, kontribusi daerah lokal. PWA bekerja offline setelah cache berhasil; ketersediaan suara dan pengenalan mikrofon tergantung perangkat dan dapat memerlukan internet. Progres menggunakan localStorage; tanpa sinkronisasi lintas perangkat. Kontribusi merupakan draf lokal, bukan jaringan komunitas aktif.
 
+## Audio dan desain 3.0
+
+- 87 rekaman Lingua Libre berlisensi terbuka dari 10 bahasa regional, dengan atribusi per entri; rekaman eksternal memerlukan koneksi.
+- 19 paket simulasi MP3: 4.214 klip, termasuk 285 dari 300 entri Wakatobi. Suara sintetis eksperimental berbasis transkripsi dan inventaris fonem model Inggris Flite, bukan pelafalan asli. Dipisahkan dari listening berbasis rekaman atau suara perangkat.
+- Studio Suara untuk merekam, mengimpor, menghapus, dan mengekspor contoh suara lokal dengan izin penutur; tidak ada unggahan otomatis.
+- Piko, maskot kodok hijau original, animasi, combo XP, feedback, audio kecepatan pelan, navigasi mobile dan lesson controls yang mudah disentuh.
+- PWA dapat dipasang dari browser; paket simulasi diunduh per bahasa. Persiapan Android: [ANDROID.md](docs/ANDROID.md). APK belum dibangun.
+
+Lihat [panduan audio, batasan dan atribusi](docs/AUDIO.md).
+
 ## Cloudflare Pages
 
 1. Dashboard Cloudflare → Workers & Pages → Create application → Pages → Import an existing Git repository.
