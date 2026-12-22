@@ -1,3 +1,4 @@
+// 3.0.1 — refresh core assets without evicting previously cached audio packs.
 const CACHE='darfin-bahasa-v3';
 const assets=['./','./index.html','./style.css','./app.js','./logic.js','./data/lessons.js','./audio-engine.js','./recordings.js','./frog.svg','./data/audio-recordings.json','./data/audio-sim.json','./data/nusax.json','./data/world-words.js','./data/lexicon-wakatobi.json','./data/lexicon-sultra-1.json','./data/lexicon-sultra-2.json','./data/lexicon-sultra-3.json','./data/lexicon-nusantara-1.json','./data/lexicon-nusantara-2.json','./data/lexicon-nusantara-3.json','./data/lexicon-nusantara-4.json','./data/lexicon-sources.json','./icon.svg','./icon-maskable.svg','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(assets)).then(()=>self.skipWaiting())));
