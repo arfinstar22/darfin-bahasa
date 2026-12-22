@@ -42,3 +42,12 @@ test('all 330 corpus exercises have five distinct edits within the same sentence
   assert.equal(new Set([c.meaning,...alternatives.map(x=>x.meaning)].map(normal)).size,6,c.id);
  }
 });
+
+import {typedCorrect,typedEligible} from '../public/logic.js';
+test('typed translation ignores punctuation and case, but detects a wrong word',()=>{
+ const c={meaning:'Selamat pagi',source:'original'};
+ assert.equal(typedEligible(c),true);
+ assert.equal(typedCorrect(c,'  SELAMAT pagi! '),true);
+ assert.equal(typedCorrect(c,'Selamat malam'),false);
+ assert.equal(typedEligible({meaning:'Pagi (mungkin)',source:'asjp'}),false);
+});

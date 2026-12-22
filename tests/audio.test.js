@@ -15,5 +15,16 @@ const cards=new Map(languages.flatMap(l=>[...(starter[l.id]||[]),...(regional[l.
 test('181 publicly licensed recordings match vocabulary and preserve attribution',()=>{assert.equal(Object.keys(records).length,181);assert.equal(new Set(Object.values(records).map(r=>r.lang)).size,11);for(const[id,r]of Object.entries(records)){const c=cards.get(id);assert.ok(c);assert.equal(c.language,r.lang);assert.equal(c.term.toLowerCase(),r.term.toLowerCase());assert.ok(r.speaker&&r.recorder&&r.license);assert.match(r.licenseUrl,/^https:\/\/creativecommons\.org\//);assert.match(r.url,/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//);assert.match(r.sourcePage,/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/)}});
 test('19 offline MP3 packs contain valid bounded clips for 4,214 entries',()=>{assert.equal(Object.keys(packs).length,19);let count=0;for(const[id,p]of Object.entries(packs)){assert.ok(statSync(new URL('../public/audio/'+p.file,import.meta.url)).size>0);for(const[card,[offset,duration]]of Object.entries(p.clips)){assert.equal(cards.get(card)?.language,id);assert.ok(offset>=0&&duration>0&&offset+duration<=p.duration+.01);count++}}assert.equal(count,4214);assert.equal(Object.keys(packs.wakatobi.clips).length,285)});
 test('no Indonesian system voice impersonates Wakatobi; dialects stay separate',()=>{const w=languages.find(l=>l.id==='wakatobi');const voices=[{lang:'id-ID'},{lang:'bhq-ID'},{lang:'khc'}];assert.equal(matchVoice(w,[voices[0]],{ref:'north'}),null);assert.equal(matchVoice(w,voices,{ref:'north'}),voices[2]);assert.equal(matchVoice(w,voices,{ref:'112'}),voices[1]);assert.equal(matchVoice(w,voices,{ref:'unknown'}),null)});
-test('audio source precedence and listening eligibility',()=>{const l=languages.find(l=>l.id==='wakatobi'),c=cards.get(Object.keys(packs.wakatobi.clips)[0]);assert.equal(sourceKind(c,l,records,packs,new Map()),'sim');assert.equal(sourceKind(c,l,records,packs,new Map([[c.id,{}]])),'local');assert.equal(practicePool([c],()=> 'sim','real').length,0);assert.equal(practicePool([c],()=> 'recorded','real').length,1);assert.match(kindLabel('sim'),/eksperimental/i)});
+test('only appropriate teaching audio is eligible',()=>{
+ const l=languages.find(l=>l.id==='wakatobi'),c=cards.get(Object.keys(packs.wakatobi.clips)[0]);
+ assert.equal(sourceKind(c,l,records,{},[]),null);
+ assert.equal(sourceKind(c,l,records,{[c.id]:{lang:'en'}},[]),null);
+ const en=languages.find(l=>l.id==='en'),real=cards.get(Object.keys(records).find(k=>records[k].lang==='en'));
+ assert.equal(sourceKind(real,en,records,{[real.id]:{lang:'en'}},[]),'recorded');
+ const generated=read('audio-neural.json');
+ for(const [id,r] of Object.entries(generated)){assert.equal(cards.get(id)?.language,r.lang);assert.equal(cards.get(id)?.term,r.term);assert.ok(r.model&&r.license&&r.sourcePage);assert.ok(statSync(new URL('../public/'+r.file,import.meta.url)).size>500);assert.equal(sourceKind(cards.get(id),languages.find(l=>l.id===r.lang),{},generated,[]),'generated')}
+ assert.equal(practicePool([c],()=>null).length,0);
+ assert.equal(practicePool([c],()=> 'generated').length,1);
+ assert.match(kindLabel('generated'),/Suara AI/);
+});
 test('recording import checks MIME and size',()=>{assert.ok(supportedAudio(new Blob(['voice'],{type:'audio/wav'})));assert.ok(!supportedAudio(new Blob(['text'],{type:'text/plain'})));assert.ok(!supportedAudio(new Blob([new Uint8Array(MAX_BYTES+1)],{type:'audio/mpeg'})));assert.equal(extension('audio/mp4'),'m4a')});

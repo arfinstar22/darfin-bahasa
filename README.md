@@ -1,23 +1,17 @@
-# DarfinLingo
+# DarfinLingo 4.1 · Wowo
 
-[Belajar bersama Piko](https://darfin-bahasa.pages.dev/) di web atau pasang APK pratinjau dari GitHub Actions. Nama repositori dan alamat Pages dipertahankan agar tautan lama dan data browser tetap berfungsi.
+[Live app](https://darfin-bahasa.pages.dev/) · Indonesian-first language learning with 31 languages, 7,378 entries and curated regional references, including 300 Wakatobi entries.
 
-## Versi 4.0
+- Four simple navigation destinations. Learn vocabulary by topic, take Expert or Mahir quizzes, type translations and practice listening.
+- Review mistakes, automatically schedule remembered words for later practice and save dictionary entries.
+- Wowo has distinct expressions for thinking, listening, correct or incorrect answers, combos and completion.
+- Audio comes from licensed public recordings, generated language-model clips where available, or matched system voices. No learner recording workflow is included. See [audio notes](docs/AUDIO.md).
+- Web and Java Android native share a versioned catalog and choice generation. Progress is stored separately on each device.
 
-- 31 bahasa, 7.378 entri termasuk 300 entri Wakatobi. Entri mencakup kosakata, variasi bentuk, frasa dan kalimat.
-- Empat menu utama untuk Beranda, Belajar, Kamus dan Audio. Pilih bahasa dari bilah atas.
-- Expert memberi enam pilihan dan Mahir empat. Pilihan diurutkan menurut tema, ragam, kemiripan susunan kata dan panjang. Sesi berisi hingga delapan pertanyaan. Jawaban salah dapat diulang.
-- 181 rekaman dari Wikimedia Commons di 11 bahasa. Rekaman, suara perangkat dan simulasi diberi label terpisah. Belum ada rekaman penutur Wakatobi terverifikasi di katalog.
-- Progres dan rekaman pribadi terpisah per perangkat. Web mengutamakan jaringan dan memuat audio saat diminta. Layanan pengenalan atau sintesis ucapan dapat menggunakan jaringan sesuai penyedia perangkat.
+## Development
 
-## Pengembangan
+Run `npm test`, `npm run build`, and `npm run dev`. Cloudflare Pages serves the `public` directory. Existing browser storage keys are preserved.
 
-Gunakan Node 22 dan Python 3. Jalankan `npm test`, `npm run build`, lalu `npm run dev`. Cloudflare Pages menyajikan direktori `public` tanpa backend. Nama kunci penyimpanan lama tetap dipakai.
+Android builds use `bash android/build.sh` with JDK 17 and Android SDK 35. CI verifies the signed preview APK. Use an owner-managed signing key for future public distribution.
 
-Android memakai Android Views dan Java. Baca [cara build dan menguji APK](android/README.md). APK pratinjau menggunakan kunci sementara. Gunakan kunci rilis yang dijaga pemilik untuk pembaruan jangka panjang.
-
-## Referensi
-
-- [Materi, atribusi dan lisensi](docs/DATA.md)
-- [Audio dan persetujuan penutur](docs/AUDIO.md)
-- [Desain dan aksesibilitas](docs/DESIGN.md)
+[Data attribution](docs/DATA.md) · [Android](docs/ANDROID.md) · [Interface](docs/DESIGN.md)

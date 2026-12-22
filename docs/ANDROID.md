@@ -1,5 +1,5 @@
-# DarfinLingo untuk Android
+# Android native
 
-Lihat [panduan Android](../android/README.md) untuk proses kompilasi dan penandatanganan. Aplikasi memakai Android Views, Java, MediaPlayer, MediaRecorder dan TextToSpeech. Data pelajaran dan pilihan pengecoh diproses saat build dari sumber yang sama dengan web.
+The Android app uses Java Android Views. The main destinations are Beranda, Belajar, Kamus and Audio. It includes Expert/Mahir questions, typed translation, saved dictionary entries, review of errors, and scheduled practice. Wowo uses local expression drawables with event-triggered motion. Android honors the system animation setting.
 
-Menu utama mencakup Beranda, Belajar, Kamus dan Audio. Pencarian, latihan, penilaian dan rekaman pribadi tersedia langsung di Android. Rekaman publik memerlukan koneksi. Fitur khusus web seperti kartu ulang, menyusun kalimat, pengenalan ujaran dan simulasi fonetik belum disertakan di Android.
+The course data is built from the web catalog. Licensed public recordings and generated clips are streamed over HTTPS. Installed system voices are used only if the locale matches. Microphone permission is no longer requested. Progress and saved words remain local to the device. The preview is signed with a temporary signing key; a stable owner-controlled key is required before distribution as an updatable release.

@@ -2,13 +2,13 @@ import fs from 'node:fs';
 import {languages,starter} from '../../public/data/lessons.js';
 import {worldWords} from '../../public/data/world-words.js';
 import {advanced,regionalCards} from '../../public/data/advanced.js';
-import {distractorsFor} from '../../public/logic.js';
+import {distractorsFor,typedEligible} from '../../public/logic.js';
 const folder='public/data/',read=f=>JSON.parse(fs.readFileSync(folder+f,'utf8'));
-const regional=regionalCards(read('regional.json')),corpus=read('nusax.json'),recordings=read('audio-recordings.json');
+const regional=regionalCards(read('regional.json')),corpus=read('nusax.json'),recordings=read('audio-recordings.json'),generated=read('audio-neural.json');
 const lexicon=Object.assign({},...fs.readdirSync(folder).filter(f=>f.startsWith('lexicon-')&&f!=='lexicon-sources.json').map(read));
 const catalog=languages.map(l=>{
  const words=[starter,worldWords,advanced,lexicon,regional,corpus].flatMap(a=>a[l.id]||[]);
- const items=words.map(c=>({...c,audio:recordings[c.id],picks:distractorsFor(c,words,()=>0.5).map(x=>x.meaning)}));
+ const items=words.map(c=>({...c,audio:recordings[c.id]||generated[c.id],typedEligible:typedEligible(c),picks:distractorsFor(c,words,()=>0.5).map(x=>x.meaning)}));
  if(items.some(x=>x.picks.length<3))throw Error('Incomplete choices in '+l.id);
  return {...l,items};
 });

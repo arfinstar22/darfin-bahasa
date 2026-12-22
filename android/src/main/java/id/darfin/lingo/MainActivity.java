@@ -2,7 +2,7 @@ package id.darfin.lingo;
 
 import android.app.*;
 import android.content.*;
-import android.content.pm.PackageManager;
+import android.animation.*;
 import android.content.res.Configuration;
 import android.graphics.*;
 import android.graphics.drawable.*;
@@ -27,20 +27,16 @@ public final class MainActivity extends Activity {
     LinearLayout root, page, links;
     ScrollView scroll;
     JSONArray courses;
-    JSONObject language, pendingWord;
+    JSONObject language;
     ArrayList<JSONObject> round=new ArrayList<>();
     ArrayList<String> answers=new ArrayList<>();
     int step, score, combo, token;
     String screen="home", kind="", selected=null, query="", dialect="", origin="learn";
-    boolean heard, ready, expert, foreground;
+    boolean heard, ready, expert, foreground, savedFilter;
     TextToSpeech tts;
     MediaPlayer player;
-    MediaRecorder recorder;
-    File temp;
-    AlertDialog recordingDialog;
     Button playerButton;
     LinearLayout choices;
-    final Runnable stopRecording=()->finishVoice(true);
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     int px(int n){return n<0?n:dp(n);}
     LinearLayout.LayoutParams size(int w,int h){return new LinearLayout.LayoutParams(px(w),px(h));}
@@ -59,7 +55,18 @@ public final class MainActivity extends Activity {
         b.setOnClickListener(v->action.run());return b;
     }
     void action(LinearLayout parent,String label,int color,Runnable click){add(parent,button(label,color,click),10);}
-    ImageView frog(int width){ImageView f=new ImageView(this);f.setImageResource(R.drawable.piko);f.setAdjustViewBounds(true);f.setMaxWidth(dp(width));f.setContentDescription("Piko");return f;}
+    ImageView frog(int width){return frog(width,"idle");}
+    ImageView frog(int width,String mood){
+        ImageView f=new ImageView(this);int res=R.drawable.wowo;
+        switch(mood){case "happy":res=R.drawable.wowo_happy;break;case "sad":res=R.drawable.wowo_sad;break;case "combo":res=R.drawable.wowo_combo;break;case "listen":res=R.drawable.wowo_listen;break;case "think":res=R.drawable.wowo_think;break;case "finish":res=R.drawable.wowo_finish;break;}
+        f.setImageResource(res);f.setAdjustViewBounds(true);f.setMaxWidth(dp(width));f.setContentDescription("Wowo");
+        if(!mood.equals("idle")&&ValueAnimator.areAnimatorsEnabled())f.post(()->{
+            if(!f.isAttachedToWindow())return;
+            AnimatorSet anim=new AnimatorSet();float hop=mood.equals("sad")?dp(3):-dp(12);
+            anim.playTogether(ObjectAnimator.ofFloat(f,"translationY",0,hop,0),ObjectAnimator.ofFloat(f,"scaleX",1,mood.equals("sad")?.95f:1.06f,1),ObjectAnimator.ofFloat(f,"scaleY",1,mood.equals("sad")?.95f:1.06f,1),ObjectAnimator.ofFloat(f,"rotation",0,mood.equals("sad")?-8:5,0));anim.setDuration(630);anim.start();
+        });
+        return f;
+    }
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     String name(){return language.optString("name");}
     int xp(){return prefs.getInt("xp",0);}
@@ -95,7 +102,7 @@ public final class MainActivity extends Activity {
         if(screen.equals("quiz")&&step<round.size()){new AlertDialog.Builder(this).setTitle("Akhiri latihan?").setMessage("XP yang kamu peroleh tetap tersimpan.").setNegativeButton("Lanjutkan",null).setPositiveButton("Akhiri sesi",(d,w)->navigate(target)).show();return;}
         navigate(target);
     }
-    void navigate(String target){stopAudio();screen=target;query="";hideKeyboard();render();}
+    void navigate(String target){stopAudio();screen=target;query="";savedFilter=false;hideKeyboard();render();}
     void hideKeyboard(){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);}
     @Override public void onBackPressed(){if(language==null||screen.equals("home"))super.onBackPressed();else go(screen.equals("quiz")?origin:"home");}
     @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);}
@@ -109,13 +116,15 @@ public final class MainActivity extends Activity {
     }
     void home(){
         LinearLayout hero=panel(GREEN),line=row(),copy=column();
-        add(copy,text("KELAS AKTIF",11,LIME,true),0);add(copy,text(name(),28,WHITE,true),7);add(copy,text(language.optString("native"),15,0xffdcece5,false),6);
-        flex(line,copy,0);line.addView(frog(100),size(100,100));add(hero,line,0);
+        add(copy,text("BELAJAR BERSAMA WOWO",11,LIME,true),0);add(copy,text(name(),28,WHITE,true),7);add(copy,text(language.optString("native"),15,0xffdcece5,false),6);
+        flex(line,copy,0);line.addView(frog(100,"happy"),size(100,100));add(hero,line,0);
         action(hero,"Mulai belajar",LIME,()->go("learn"));
         LinearLayout stats=panel(WHITE);add(stats,text(xp()+" XP   ·   "+prefs.getInt("sessions",0)+" sesi selesai",18,INK,true),0);
         int learned=0,failed=0;for(JSONObject c:all()){if(prefs.getBoolean("know."+id(c),false))learned++;if(prefs.getBoolean("miss."+id(c),false))failed++;}
         add(stats,text(learned+" dari "+all().size()+" entri dipelajari",14,MUTED,false),7);
         if(failed>0)action(stats,"Ulangi "+failed+" yang salah",MINT,()->start("retry",""));
+        int due=0;for(JSONObject c:all())if(due(c))due++;
+        if(due>0)action(stats,"Ulangi "+due+" kata terjadwal",MINT,()->start("review",""));
         action(page,"Pilih dari "+courses.length()+" bahasa",WHITE,()->go("catalog"));
         action(page,"Sumber & privasi",WHITE,()->go("credits"));
     }
@@ -143,15 +152,16 @@ public final class MainActivity extends Activity {
         LinearLayout options=panel(WHITE);add(options,text("Kesulitan kuis",17,INK,true),0);
         LinearLayout r=row();for(boolean value:new boolean[]{false,true})flex(r,button(value?"Expert":"Mahir",value==expert?GREEN:MINT,()->{expert=value;prefs.edit().putBoolean("expert",expert).apply();render();}),value?8:0);add(options,r,12);
         add(options,text(expert?"Enam pilihan dengan makna berdekatan.":"Empat pilihan dalam tema yang serupa.",14,MUTED,false),10);
-        action(options,"Mulai kuis",GREEN,()->start("quiz",""));action(options,"Latihan mendengar",MINT,()->go("audio"));
+        action(options,"Mulai kuis",GREEN,()->start("quiz",""));action(options,"Latihan mendengar",MINT,()->go("audio"));action(options,"Ketik terjemahan",MINT,()->start("type",""));
         add(page,text("Pilih topik",20,INK,true),22);Map<String,Integer> map=new LinkedHashMap<>();
         for(JSONObject c:all()){String t=topic(c);map.put(t,map.containsKey(t)?map.get(t)+1:1);}
         for(String key:map.keySet()){Button b=button(key+"   ·   "+map.get(key),WHITE,()->start("quiz",key));b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);add(page,b,8);}
     }
     String topic(JSONObject c){return c.optString("category",c.optString("source").equals("nusax")?"Kalimat dalam konteks":"Ungkapan dasar");}
-    File local(JSONObject c){return new File(getFilesDir(),"voice-"+id(c)+".m4a");}
-    boolean recorded(JSONObject c){return local(c).exists()||c.has("audio");}
-    String audioSource(JSONObject c){JSONObject a=c.optJSONObject("audio");if(local(c).exists())return "Rekaman pribadi";if(a!=null)return a.optString("speaker")+" · "+a.optString("accent","Wikimedia Commons")+" · "+a.optString("license");return "Suara sintetis perangkat";}
+    boolean recorded(JSONObject c){return c.has("audio");}
+    boolean playable(JSONObject c){return recorded(c)||voice()!=null;}
+    boolean due(JSONObject c){return prefs.contains("due."+id(c))&&prefs.getLong("due."+id(c),Long.MAX_VALUE)<=System.currentTimeMillis();}
+    String audioSource(JSONObject c){JSONObject a=c.optJSONObject("audio");if(a!=null)return a.optString("kind").equals("generated")?"Suara AI · "+a.optString("model")+" · "+a.optString("license"):a.optString("speaker")+" · "+a.optString("accent","Wikimedia Commons")+" · "+a.optString("license");return "Suara sintetis perangkat";}
     Voice voice(){
         if(!ready||!language.optString("group").equals("Dunia"))return null;
         Locale want=Locale.forLanguageTag(language.optString("locale"));Set<Voice> voices=tts.getVoices();if(voices==null)return null;
@@ -159,22 +169,21 @@ public final class MainActivity extends Activity {
     }
     void dictionary(boolean audio){
         title((audio?"Audio · ":"Kamus · ")+name());varieties();
-        int count=0;for(JSONObject c:all())if(recorded(c))count++;
+        int count=0;for(JSONObject c:all())if(playable(c))count++;
         if(audio){
-            hint(count+" entri dengan rekaman. Audio publik memerlukan internet.");
-            if(count>0)action(page,"Dengar rekaman",GREEN,()->start("listen",""));
-            else hint("Belum ada rekaman untuk pilihan ini. Pilih kata untuk merekam penutur dengan izin.");
-            if(language.optString("group").equals("Dunia"))action(page,"Dengar suara perangkat",MINT,()->start("tts",""));
+            hint(count+" entri dengan audio. Audio daring memerlukan internet.");
+            if(count>0)action(page,"Mulai listening",GREEN,()->start("listen",""));
+            else{hint("Belum tersedia suara yang sesuai. Lanjutkan belajar kosakata.");action(page,"Belajar kosakata",MINT,()->go("learn"));return;}
         }
         LinearLayout list=column();
-        Runnable refresh=()->{list.removeAllViews();ArrayList<JSONObject> items=new ArrayList<>();for(JSONObject c:all())if(contains(term(c)+" "+meaning(c)+" "+c.optString("roman")))items.add(c);
+        Runnable refresh=()->{list.removeAllViews();ArrayList<JSONObject> items=new ArrayList<>();for(JSONObject c:all())if((!audio||playable(c))&&(!savedFilter||prefs.getBoolean("saved."+id(c),false))&&contains(term(c)+" "+meaning(c)+" "+c.optString("roman")))items.add(c);
             if(audio)Collections.sort(items,(a,b)->Boolean.compare(recorded(b),recorded(a)));
             if(items.isEmpty())add(list,text("Tidak ada hasil.",15,MUTED,false),12);else append(list,items,0);};
-        search("Cari kata atau arti",refresh);add(page,list,0);refresh.run();
+        if(!audio)action(page,savedFilter?"Tersimpan · tampilkan semua":"Lihat kata tersimpan",MINT,()->{savedFilter=!savedFilter;render();});search("Cari kata atau arti",refresh);add(page,list,0);refresh.run();
     }
     void append(LinearLayout list,ArrayList<JSONObject> items,int start){
         int end=Math.min(start+24,items.size());
-        for(int i=start;i<end;i++){JSONObject c=items.get(i);Button b=button(term(c)+"\n"+meaning(c)+(recorded(c)?"   ·   Audio":""),WHITE,()->detail(c));b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);add(list,b,8);}
+        for(int i=start;i<end;i++){JSONObject c=items.get(i);Button b=button(term(c)+"\n"+meaning(c)+(playable(c)?"   ·   Audio":"")+(prefs.getBoolean("saved."+id(c),false)?"  ★":""),WHITE,()->detail(c));b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);add(list,b,8);}
         if(end<items.size()){Button more=button("Tampilkan lagi",MINT,()->{list.removeViewAt(list.getChildCount()-1);append(list,items,end);});add(list,more,12);}
     }
     void detail(JSONObject c){
@@ -184,27 +193,12 @@ public final class MainActivity extends Activity {
         AlertDialog d=new AlertDialog.Builder(this).setView(holder).setNegativeButton("Tutup",null).create();
         d.setOnDismissListener(x->stopAudio());
         boolean audio=recorded(c);
-        if(audio||voice()!=null){add(body,text(audioSource(c),13,MUTED,false),16);action(body,"Dengarkan",GREEN,()->play(c,!audio,false,null));action(body,"Putar pelan",MINT,()->play(c,!audio,true,null));}
-        JSONObject a=c.optJSONObject("audio");if(a!=null){action(body,"Sumber · "+a.optString("speaker"),WHITE,()->open(a.optString("sourcePage")));action(body,a.optString("license"),WHITE,()->open(a.optString("licenseUrl")));}
-        if(local(c).exists())action(body,"Hapus rekaman pribadi",WHITE,()->new AlertDialog.Builder(this).setMessage("Hapus rekaman pribadi ini?").setNegativeButton("Batal",null).setPositiveButton("Hapus",(x,w)->{d.dismiss();if(!local(c).delete())toast("Gagal menghapus.");render();}).show());
-        else action(body,"Rekam penutur",MINT,()->{d.dismiss();new AlertDialog.Builder(this).setTitle("Izin penutur").setMessage("Rekam maksimal 15 detik. Suara hanya disimpan di perangkat ini. Pastikan penutur menyetujui perekaman.").setNegativeButton("Batal",null).setPositiveButton("Sudah diizinkan",(x,w)->{pendingWord=c;if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)record();else requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},12);}).show();});
+        if(playable(c)){add(body,text(audioSource(c),13,MUTED,false),16);action(body,"Dengarkan",GREEN,()->play(c,!audio,false,null));action(body,"Putar pelan",MINT,()->play(c,!audio,true,null));}
+        JSONObject a=c.optJSONObject("audio");if(a!=null){action(body,"Sumber · "+a.optString("speaker",a.optString("model")),WHITE,()->open(a.optString("sourcePage")));action(body,a.optString("license"),WHITE,()->open(a.optString("licenseUrl")));}
+        action(body,prefs.getBoolean("saved."+id(c),false)?"Hapus dari tersimpan":"Simpan kata",MINT,()->{prefs.edit().putBoolean("saved."+id(c),!prefs.getBoolean("saved."+id(c),false)).apply();d.dismiss();render();});
         d.show();
     }
     void open(String url){try{if(url.startsWith("https://"))startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){toast("Tautan tidak dapat dibuka.");}}
-    @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){super.onRequestPermissionsResult(code,names,results);if(code==12&&results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED&&pendingWord!=null)record();else toast("Izin mikrofon tidak diberikan.");}
-    void record(){
-        stopAudio();try{
-            recorder=new MediaRecorder();temp=File.createTempFile("sample",".m4a",getCacheDir());recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
-            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);recorder.setAudioSamplingRate(44100);recorder.setAudioEncodingBitRate(96000);recorder.setOutputFile(temp.getAbsolutePath());recorder.prepare();recorder.start();
-            recordingDialog=new AlertDialog.Builder(this).setTitle("Merekam · "+term(pendingWord)).setMessage("Perekaman berhenti otomatis setelah 15 detik.").setCancelable(false).setNegativeButton("Buang",(d,w)->finishVoice(false)).setPositiveButton("Simpan",(d,w)->finishVoice(true)).show();
-            handler.postDelayed(stopRecording,15000);
-        }catch(Exception e){finishVoice(false);toast("Mikrofon tidak tersedia.");}
-    }
-    void finishVoice(boolean save){
-        handler.removeCallbacks(stopRecording);if(recordingDialog!=null)recordingDialog.dismiss();recordingDialog=null;
-        if(recorder==null)return;try{recorder.stop();}catch(Exception e){if(save)toast("Rekaman terlalu singkat.");save=false;}finally{recorder.release();recorder=null;}
-        if(temp!=null){if(save&&pendingWord!=null){if(temp.renameTo(local(pendingWord))){toast("Rekaman disimpan.");render();}else toast("Rekaman gagal disimpan.");}temp.delete();temp=null;}pendingWord=null;
-    }
     void stopAudio(){token++;if(player!=null){player.release();player=null;}if(ready)tts.stop();}
     void play(JSONObject c,boolean synth,boolean slow,Runnable started){
         stopAudio();final int ticket=token;
@@ -222,15 +216,21 @@ public final class MainActivity extends Activity {
             player=new MediaPlayer();player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
             player.setOnErrorListener((mp,a,b)->{if(ticket==token){toast("Audio gagal dimuat. Periksa internet atau lewati soal.");stopAudio();}return true;});
             player.setOnPreparedListener(mp->{if(ticket==token){try{if(slow)mp.setPlaybackParams(new PlaybackParams().setSpeed(.75f));mp.start();if(started!=null)started.run();}catch(Exception err){toast("Gagal memutar audio.");}}});
-            if(local(c).exists())player.setDataSource(local(c).getAbsolutePath());else{String url=c.getJSONObject("audio").getString("url");if(!url.startsWith("https://upload.wikimedia.org/"))throw new IOException();player.setDataSource(url);}
+            JSONObject a=c.getJSONObject("audio");
+            String url=a.optString("url");if(a.optString("kind").equals("generated")){
+              String file=a.optString("file");if(!file.matches("audio/neural/[a-zA-Z0-9_-]+\\.mp3"))throw new IOException();
+              url="https://darfin-bahasa.pages.dev/"+file;
+            }else if(!url.startsWith("https://upload.wikimedia.org/"))throw new IOException();
+            player.setDataSource(url);
             player.prepareAsync();
         }catch(Exception e){stopAudio();toast("Audio tidak dapat diputar.");}
     }
     void start(String mode,String category){
-        if(mode.equals("tts")&&voice()==null){toast("Pasang suara yang cocok untuk bahasa ini di pengaturan Android.");return;}
         round.clear();for(JSONObject c:all()){
             if(!category.isEmpty()&&!topic(c).equals(category))continue;
-            if(mode.equals("listen")&&!recorded(c))continue;
+            if(mode.equals("listen")&&!playable(c))continue;
+            if(mode.equals("type")&&!c.optBoolean("typedEligible"))continue;
+            if(mode.equals("review")&&!due(c))continue;
             if(mode.equals("retry")&&!prefs.getBoolean("miss."+id(c),false))continue;
             round.add(c);
         }
@@ -243,49 +243,57 @@ public final class MainActivity extends Activity {
     }
     void question(){
         if(step>=round.size()){
-            LinearLayout card=panel(GREEN);ImageView image=frog(120);card.addView(image,size(112,112));add(card,text("Latihan selesai",26,WHITE,true),10);
+            LinearLayout card=panel(GREEN);ImageView image=frog(120,score==round.size()?"finish":"happy");card.addView(image,size(112,112));add(card,text("Latihan selesai",26,WHITE,true),10);
             add(card,text(score+" dari "+round.size()+" benar  ·  +"+score*(expert?15:10)+" XP",16,LIME,true),10);
             action(card,"Kembali ke kelas",LIME,()->go("learn"));
             if(score<round.size())action(page,"Tinjau kesalahan",WHITE,()->{origin="learn";start("retry","");origin="learn";});return;
         }
-        JSONObject c=round.get(step);boolean listening=kind.equals("listen")||kind.equals("tts");
+        JSONObject c=round.get(step);boolean listening=kind.equals("listen");boolean typing=kind.equals("type");
         LinearLayout head=row();flex(head,text((step+1)+" / "+round.size()+"   ·   "+(expert?"Expert":"Mahir")+"   ·   "+combo+" beruntun",14,MUTED,true),0);
         head.addView(button("Keluar",WHITE,()->go(origin)));add(page,head,0);
         ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(round.size());bar.setProgress(step+(selected==null?0:1));add(page,bar,10);
         LinearLayout task=panel(WHITE);
-        if(listening){add(task,text(kind.equals("tts")?"Suara sintetis perangkat":"Dengarkan rekaman",18,INK,true),0);
+        if(listening){LinearLayout listenRow=row();listenRow.addView(frog(64,"listen"),size(64,64));flex(listenRow,text("Dengarkan audio",18,INK,true),9);add(task,listenRow,0);add(task,text(audioSource(c),12,MUTED,false),6);
             Runnable unlock=()->{heard=true;for(int j=0;j<choices.getChildCount();j++){choices.getChildAt(j).setEnabled(selected==null);choices.getChildAt(j).setAlpha(1f);}};
-            playerButton=button("Putar suara",GREEN,()->play(c,kind.equals("tts"),false,unlock));add(task,playerButton,10);
-            action(task,"Putar pelan",MINT,()->play(c,kind.equals("tts"),true,unlock));
-        }else{add(task,text(topic(c),13,MUTED,true),0);add(task,text(term(c),term(c).length()>38?20:27,INK,true),8);if(!c.optString("variety").isEmpty())add(task,text(c.optString("variety"),13,MUTED,false),6);}
+            playerButton=button("Putar suara",GREEN,()->play(c,!recorded(c),false,unlock));add(task,playerButton,10);
+            action(task,"Putar pelan",MINT,()->play(c,!recorded(c),true,unlock));
+        }else{add(task,text(topic(c),13,MUTED,true),0);LinearLayout q=row();q.addView(frog(56,selected==null?"think":correct(c,selected)?"happy":"sad"),size(56,56));flex(q,text(term(c),term(c).length()>38?20:27,INK,true),10);add(task,q,8);
+            if(!c.optString("variety").isEmpty())add(task,text(c.optString("variety"),13,MUTED,false),6);
+            if(playable(c))action(task,"Dengarkan",MINT,()->play(c,!recorded(c),false,null));
+        }
         choices=column();add(page,choices,5);int n=0;
-        for(String item:answers){
+        if(typing){
+          EditText typed=new EditText(this);typed.setHint("Ketik arti bahasa Indonesia");typed.setTextColor(INK);typed.setHintTextColor(MUTED);typed.setTextSize(16);typed.setPadding(dp(14),dp(14),dp(14),dp(14));typed.setBackground(box(WHITE,14));typed.setSingleLine(true);typed.setText(selected==null?"":selected);typed.setEnabled(selected==null);add(choices,typed,8);
+          if(selected==null)action(choices,"Periksa jawaban",GREEN,()->{String value=typed.getText().toString().trim();if(!value.isEmpty()){hideKeyboard();answer(value);}});
+        }else for(String item:answers){
             boolean chosen=item.equals(selected),correct=selected!=null&&item.equals(meaning(c));
             Button b=button((char)('A'+n++)+"    "+item,correct?MINT:chosen?0xfffbe4e0:WHITE,()->answer(item));b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
             if(selected!=null)b.setEnabled(false);else if(listening&&!heard){b.setEnabled(false);b.setAlpha(.58f);}add(choices,b,8);
         }
-        if(selected!=null){boolean good=selected.equals(meaning(c));LinearLayout result=panel(good?MINT:WHITE);add(result,text(good?"Tepat sekali!":"Jawaban yang benar",17,good?GREEN:RED,true),0);
+        if(selected!=null){boolean good=correct(c,selected);LinearLayout result=panel(good?MINT:WHITE),feedbackRow=row();feedbackRow.addView(frog(76,good?(combo>=3?"combo":"happy"):"sad"),size(76,76));flex(feedbackRow,text(good?(combo>=3?"Kombo "+combo+"!":"Tepat sekali!"):"Belum tepat. Coba lagi!",17,good?GREEN:RED,true),12);add(result,feedbackRow,0);
             add(result,text(term(c)+"  ·  "+meaning(c),16,INK,true),6);add(result,text(source(c),12,MUTED,false),5);
             if(kind.equals("listen"))add(result,text(audioSource(c),13,MUTED,false),7);
             action(result,"Lanjut",GREEN,()->{stopAudio();step++;if(step<round.size())prepare();else prefs.edit().putInt("sessions",prefs.getInt("sessions",0)+1).apply();render();});
             scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
         }else if(listening)action(page,"Lewati soal",WHITE,()->answer(""));
     }
+    String normalize(String s){return java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).replaceAll("[\\p{P}\\s]+"," ").trim();}
+    boolean correct(JSONObject c,String value){if(!kind.equals("type"))return meaning(c).equals(value);String typed=normalize(value);if(typed.isEmpty())return false;for(String part:meaning(c).split("\\s+atau\\s+|\\s*/\\s*"))if(normalize(part).equals(typed))return true;return false;}
     void answer(String value){
-        if(selected!=null)return;stopAudio();selected=value;JSONObject c=round.get(step);boolean ok=value.equals(meaning(c));
-        SharedPreferences.Editor change=prefs.edit().putBoolean("miss."+id(c),!ok);
+        if(selected!=null)return;stopAudio();selected=value;JSONObject c=round.get(step);boolean ok=correct(c,value);
+        SharedPreferences.Editor change=prefs.edit().putBoolean("miss."+id(c),!ok).putLong("due."+id(c),System.currentTimeMillis()+(ok?86400000L:0L));
         if(ok){score++;combo++;change.putBoolean("know."+id(c),true).putInt("xp",xp()+(expert?15:10));}else combo=0;
         change.apply();render();
     }
     void credits(){
-        title("Sumber & privasi");hint("Materi DarfinLingo disimpan bersama aplikasi. Progres dan rekaman pribadi tetap di perangkat. Suara sintetis dapat diproses oleh penyedia suara Android.");
+        title("Sumber & privasi");hint("Materi DarfinLingo disimpan bersama aplikasi. Progres dan kata tersimpan tetap di perangkat. Suara sintetis dapat diproses oleh penyedia suara Android.");
         hint("NusaX dan NusaX-Lexicon, Winata dkk. (2023), CC BY-SA. ABVD, Greenhill, Blust & Gray (2008), dan ASJP, CC BY 4.0. Adaptasi arti bahasa Indonesia dan tema oleh DarfinLingo.");
-        hint("Audio publik diputar dari Wikimedia Commons. Lihat penutur, berkas dan lisensi di detail kata. Label kelompok Wakatobi mengikuti daftar sumber.");
+        hint("Rekaman penutur diputar dari Wikimedia Commons. Audio AI berasal dari model bahasa berlisensi. Lihat penutur, berkas dan lisensi di detail kata. Label kelompok Wakatobi mengikuti daftar sumber.");
         action(page,"Daftar sumber lengkap",WHITE,()->open("https://darfin-bahasa.pages.dev/#sources"));
         action(page,"NusaX",WHITE,()->open("https://github.com/IndoNLP/nusax"));
         action(page,"Lisensi CC BY 4.0",WHITE,()->open("https://creativecommons.org/licenses/by/4.0/"));
     }
     @Override protected void onResume(){super.onResume();foreground=true;}
-    @Override protected void onPause(){foreground=false;stopAudio();if(recorder!=null)finishVoice(false);super.onPause();}
+    @Override protected void onPause(){foreground=false;stopAudio();super.onPause();}
     @Override protected void onDestroy(){stopAudio();if(tts!=null)tts.shutdown();handler.removeCallbacksAndMessages(null);super.onDestroy();}
 }
