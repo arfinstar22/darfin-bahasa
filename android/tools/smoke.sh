@@ -67,10 +67,18 @@ for word in words:
 assert any(k.startswith('A ') for k in quiz)
 tap(quiz[correct or next(k for k in quiz if k.startswith('A '))])
 feedback=state('feedback','Lanjut')
+if correct:assert 'Tepat sekali!' in feedback
 assert any(k in feedback for k in ['Tepat sekali!','Belum tepat. Coba lagi!'])
 tap(feedback['Lanjut'])
-q=state('quiz-next','Keluar');tap(q['Keluar'])
-confirm=state('exit-confirm','Akhiri sesi');tap(confirm['Akhiri sesi'])
+q=state('quiz-next','Keluar')
+next_options=[key for key in q if re.match(r'^[A-F] ',key)]
+next_true=next((w['meaning'] for w in words if w['term'] in q and any(x[2:]==w['meaning'] for x in next_options)),None)
+if next_true:
+ tap(q[next(x for x in next_options if x[2:]!=next_true)])
+ wrong=state('feedback-wrong','Lanjut');assert 'Belum tepat. Coba lagi!' in wrong
+ tap(wrong['Lanjut']);q=state('quiz-third','Keluar')
+tap(q['Keluar'])
+confirm=state('exit-confirm');key=next(k for k in confirm if k.casefold()=='akhiri sesi');tap(confirm[key])
 course=state('course-return','Kamus');tap(course['Kamus'])
 dictionary=state('dictionary','Kata tersimpan');tap(dictionary['Audio'])
 audio=state('audio','Mulai listening');tap(audio['Beranda'])
