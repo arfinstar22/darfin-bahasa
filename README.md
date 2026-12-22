@@ -1,8 +1,8 @@
 # DarfinLingo 4.2 · Wowo
 
-[Live app](https://darfin-bahasa.pages.dev/) · Indonesian-first language learning with 31 languages, 7,378 entries and curated regional references, including 300 Wakatobi entries.
+[Live app](https://darfin-bahasa.pages.dev/) · Indonesian-first language learning with 31 languages, 10,611 entries and curated regional references, including 300 Wakatobi entries.
 
-- Four simple navigation destinations. Learn vocabulary by topic, take Expert or Mahir quizzes, type translations and practice listening.
+- Four simple navigation destinations. Follow a unit path with 8-entry lessons and module checkpoints, take Expert or Mahir quizzes, type translations and practice listening.
 - Review mistakes, automatically schedule remembered words for later practice and save dictionary entries.
 - Wowo has distinct expressions for thinking, listening, correct or incorrect answers, combos and completion.
 - Audio comes from licensed public recordings, generated language-model clips where available, or matched system voices. No learner recording workflow is included. See [audio notes](docs/AUDIO.md).

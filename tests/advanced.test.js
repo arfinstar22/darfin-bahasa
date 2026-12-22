@@ -9,7 +9,7 @@ test('new material has stable, unique IDs and source labels',()=>{
  const regional=regionalCards(JSON.parse(fs.readFileSync('public/data/regional.json','utf8')));
  const extra=Object.values(advanced).flat(),local=Object.values(regional).flat(),all=[...local,...extra];
  assert.equal(Object.keys(regional).length,10);
- assert.equal(local.length,1210);
+ assert.equal(local.length,4443);
  assert.equal(extra.length,360);
  assert.equal(new Set(all.map(x=>x.id)).size,all.length);
  assert.ok(all.every(x=>x.term&&x.meaning&&x.source&&x.category));

@@ -28,6 +28,16 @@ for name,code in codes.items():
    r=next((r for r in options if r[name].strip().casefold()!=word),options[0])
    term=r[name].strip(); used.add(term.casefold());meanings.add(word)
    result.append([r[''],term,word.capitalize(),cat])
+ # Keep every remaining concept once, so the lexicon is used fully rather than
+ # only the hand-picked themes. Category stays generic until a review assigns one.
+ for r in rows:
+  word=r['indonesian'].strip(); term=r[name].strip()
+  if not word or not term or word.casefold() in meanings:continue
+  if not re.fullmatch(r"[\w\s’'\-]+",term) or len(term)>40:continue
+  if term.casefold() in used:continue
+  alt=next((x[name].strip() for x in rows if x['indonesian'].strip()==word and x[name].strip().casefold()!=word and x[name].strip().casefold() not in used and re.fullmatch(r"[\w\s’'\-]+",x[name].strip())),None)
+  term=alt or term; used.add(term.casefold());meanings.add(word.casefold())
+  result.append([r[''],term,word.capitalize(),'Kosakata umum'])
  out[code]=result
 print({k:len(v) for k,v in out.items()},sum(map(len,out.values())))
 (dest/'regional.json').write_text(json.dumps(out,ensure_ascii=False,separators=(',',':')))
