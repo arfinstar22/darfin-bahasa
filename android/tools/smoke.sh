@@ -80,9 +80,9 @@ if next_true:
 tap(q['Keluar'])
 confirm=state('exit-confirm');key=next(k for k in confirm if k.casefold()=='akhiri sesi');tap(confirm[key])
 course=state('course-return','Kamus')
-adb shell input swipe 540 1800 540 700 350
+sp.run(['adb','shell','input','swipe','540','1800','540','700','350'],check=True)
 state('course-path')
-adb shell input swipe 540 700 540 1800 350
+sp.run(['adb','shell','input','swipe','540','700','540','1800','350'],check=True)
 course=state('course-return-top','Kamus');tap(course['Kamus'])
 dictionary=state('dictionary','Kata tersimpan');tap(dictionary['Audio'])
 audio=state('audio','Mulai listening');tap(audio['Beranda'])
