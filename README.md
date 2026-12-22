@@ -12,7 +12,7 @@ Platform pembelajaran bahasa dunia dan Nusantara berbahasa Indonesia, offline-fi
 
 ## Materi
 
-18 bahasa aktif dan 1 bahasa dalam persiapan (Wakatobi); delapan bahasa dunia memiliki 32 frasa pemula masing-masing. Jawa dan Sunda memiliki tambahan masing-masing 16 frasa pemula. 330 pasangan kalimat NusaX terkurasi tersebar pada Inggris dan sepuluh bahasa daerah. Total 618 frasa/kalimat. Corpus NusaX bersifat kalimat konteks, bukan materi tingkat dasar. Draf pengajaran asli belum diverifikasi sistematis oleh penutur/pengajar.
+31 bahasa aktif (12 dunia dan 19 Nusantara) dengan 5.808 entri: 416 frasa dasar, 744 kosakata tematik, 4.318 entri ABVD/ASJP dan 330 kalimat NusaX. Wakatobi mencakup 300 entri dari Popalia–Binongko dan daftar ASJP kelompok utara/selatan, bukan klaim pemisahan sempurna ke empat dialek pulau. Semua entri riset memiliki atribusi. Draf materi dan padanan Indonesia masih membutuhkan peninjauan penutur/pengajar.
 
 Mode: jalur belajar, kuis, menyusun kalimat, flashcard SM-2, kamus frasa, target harian, tantangan, placement diagnostik frasa (bukan CEFR), mendengarkan dan speaking dengan dukungan browser, catatan grammar, tema gelap, ekspor progres, kontribusi daerah lokal. PWA bekerja offline setelah cache berhasil; ketersediaan suara dan pengenalan mikrofon tergantung perangkat dan dapat memerlukan internet. Progres menggunakan localStorage; tanpa sinkronisasi lintas perangkat. Kontribusi merupakan draf lokal, bukan jaringan komunitas aktif.
 
@@ -27,7 +27,7 @@ Tidak perlu variabel lingkungan. Jangan mengunggah token Cloudflare ke repo. Dok
 
 ## Data
 
-Lihat [sumber, atribusi, dan lisensi](docs/DATA.md). `scripts/prepare-data.py` membuat subset NusaX dari CSV asli. `scripts/import-resources.py` mengekstrak kandidat Tatoeba / Kaikki dari unduhan resmi ke JSON peninjauan; tidak otomatis dipublikasikan. Draf impor memerlukan seleksi, verifikasi lisensi, peninjauan penutur, lalu transliterasi bila perlu. Wakatobi menunggu sumber yang sah dan verifikasi dialek.
+Lihat [sumber, atribusi, dan lisensi](docs/DATA.md). `scripts/prepare-data.py` membuat subset NusaX dari CSV asli. `scripts/import-resources.py` mengekstrak kandidat Tatoeba / Kaikki dari unduhan resmi ke JSON peninjauan; tidak otomatis dipublikasikan. Draf impor memerlukan seleksi, verifikasi lisensi, peninjauan penutur, lalu transliterasi bila perlu. Wakatobi kini tersedia dalam bentuk kosakata riset; sebutan dialek mengikuti cakupan sumber, belum menjadi kamus resmi atau pelajaran percakapan lengkap.
 
 ## Privasi
 

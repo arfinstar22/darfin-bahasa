@@ -1,0 +1,170 @@
+{
+  "112": {
+    "title": "Popalia",
+    "author": "Jim Collins",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/112.xml",
+    "variety": "Popalia · Binongko",
+    "license": "CC BY 4.0",
+    "blobSha": "1b802132764bd0f8c061c00309a5251fdae73cbb"
+  },
+  "27": {
+    "title": "Muna (Katobu-Tongkuno Dialect)",
+    "author": "René van den Berg",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/27.xml",
+    "variety": "Katobu–Tongkuno",
+    "license": "CC BY 4.0",
+    "blobSha": "54ac8c790a9bb52422378e0f59cdbd38b78ec606"
+  },
+  "674": {
+    "title": "Tolaki",
+    "author": "Omar Abdullah Pidani",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/674.xml",
+    "variety": "Tolaki",
+    "license": "CC BY 4.0",
+    "blobSha": "ea7340ea5d86e42e496dea609b5d14531ff52d8a"
+  },
+  "1524": {
+    "title": "Wasambua dialect of Cia-Cia",
+    "author": "Mead, David. 2017. Wasambua word list, notes. and sample text. (Sulang Language Data and Working Papers: Word Lists, 4). Sulawesi Language Alliance. Online. URL: http://sulang.org/resources/word-lists/004",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/1524.xml",
+    "variety": "Wasambua",
+    "license": "CC BY 4.0",
+    "blobSha": "2780549ec91704620faf988f68cc580fea7c94af"
+  },
+  "1": {
+    "title": "Balinese",
+    "author": "Made Denes",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/1.xml",
+    "variety": "Bali (variasi sumber)",
+    "license": "CC BY 4.0",
+    "blobSha": "6738c97c9d493f05d401d4be523cfb8a39ad178e"
+  },
+  "20": {
+    "title": "Javanese",
+    "author": "Pujiati Suyata",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/20.xml",
+    "variety": "Jawa (daftar riset)",
+    "license": "CC BY 4.0",
+    "blobSha": "3da971e74f789cce0a840b8f2e3788f7818c47f7"
+  },
+  "48": {
+    "title": "Buginese (Soppeng Dialect)",
+    "author": "Zainuddin Taha",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/48.xml",
+    "variety": "Soppeng",
+    "license": "CC BY 4.0",
+    "blobSha": "ed6b5f95d5f653a270c5469f9244ba9783a55429"
+  },
+  "75": {
+    "title": "Madurese",
+    "author": "Blust, from Nothofer (1975), Safioedin (1977)",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/75.xml",
+    "variety": "Madura",
+    "license": "CC BY 4.0",
+    "blobSha": "23bcc7bb8419276224db947e4f4d00fd429166c4"
+  },
+  "150": {
+    "title": "Banjarese Malay",
+    "author": "M. Asfandi Adul",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/150.xml",
+    "variety": "Banjar",
+    "license": "CC BY 4.0",
+    "blobSha": "96c56f162c497fe320e42208f3c388409b6621fa"
+  },
+  "166": {
+    "title": "Makassar",
+    "author": "Abd. Rajab",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/166.xml",
+    "variety": "Makassar",
+    "license": "CC BY 4.0",
+    "blobSha": "41f664c1a8c71b8bd33bfe5c7df7c4c18ec24a1e"
+  },
+  "172": {
+    "title": "Minangkabau",
+    "author": "Agusli hana",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/172.xml",
+    "variety": "Minangkabau",
+    "license": "CC BY 4.0",
+    "blobSha": "31bb7644cc2f552dde428e216169a16678fa363e"
+  },
+  "188": {
+    "title": "Toba Batak",
+    "author": "Nahason Sihotang",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/188.xml",
+    "variety": "Batak Toba",
+    "license": "CC BY 4.0",
+    "blobSha": "3e98f239f870f60b3df3718e4c4d96fc6d3cce68"
+  },
+  "192": {
+    "title": "Wolio",
+    "author": "J.C. Anceaux",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/192.xml",
+    "variety": "Wolio",
+    "license": "CC BY 4.0",
+    "blobSha": "671e970b15d834e10cbba0fdf26acfd00b830387"
+  },
+  "284": {
+    "title": "Sundanese",
+    "author": "Mas Sutikjana Oekon",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/284.xml",
+    "variety": "Sunda (daftar riset)",
+    "license": "CC BY 4.0",
+    "blobSha": "c1e9fc95c481e1e178d8a5d2341f81063da82868"
+  },
+  "1710": {
+    "title": "Acehnese-Lamno",
+    "author": "Irnanda et al., (2024)",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/1710.xml",
+    "variety": "Lamno",
+    "license": "CC BY 4.0",
+    "blobSha": "103b6e0aac71e26b5764363aa9ebb935303f9796"
+  },
+  "154": {
+    "title": "Dayak Ngaju",
+    "author": "Max J.R.Turangan",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/154.xml",
+    "variety": "Dayak Ngaju",
+    "license": "CC BY 4.0",
+    "blobSha": "1c922f4801ad5312737ec4efb4203c33bc3520a0"
+  },
+  "884": {
+    "title": "Kulisusu",
+    "author": "D. Mead",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/884.xml",
+    "variety": "Kulisusu",
+    "license": "CC BY 4.0",
+    "blobSha": "4eef1467eab7dd455c22b96bbc833148ad7552aa"
+  },
+  "904": {
+    "title": "Moronene",
+    "author": "Mead, D. (1999)",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/904.xml",
+    "variety": "Moronene",
+    "license": "CC BY 4.0",
+    "blobSha": "fa81de31d9abfb436df30e2708e52552b9f25327"
+  },
+  "1522": {
+    "title": "Lasalimu",
+    "author": "Mead, David. 2017. Lasalimu word list and notes. (Sulang Language Data and Working Papers: Word Lists, 6). Sulawesi Language Alliance. Online. URL: http://sulang.org/resources/word-lists/006",
+    "url": "https://github.com/lexibank/abvd/blob/master/raw/1522.xml",
+    "variety": "Lasalimu",
+    "license": "CC BY 4.0",
+    "blobSha": "92d17d9d3a1ae8b8fb6c43c1f97962c75912a9de"
+  },
+  "north": {
+    "title": "TUKANG_BESI_NORTHERN",
+    "author": "Mark Donohue; Viveka Velupillai (kompilasi ASJP)",
+    "url": "https://asjp.clld.org/languages/TUKANG_BESI_NORTHERN",
+    "variety": "Utara · kelompok Wangi-Wangi/Kaledupa",
+    "license": "CC BY 4.0",
+    "formsBlobSha": "fdbf78a6b8a336585b48461b40c2fe9836fa221a"
+  },
+  "south": {
+    "title": "TUKANG_BESI_SOUTHERN",
+    "author": "Mark Donohue; Viveka Velupillai (kompilasi ASJP)",
+    "url": "https://asjp.clld.org/languages/TUKANG_BESI_SOUTHERN",
+    "variety": "Selatan · kelompok Tomia/Binongko",
+    "license": "CC BY 4.0",
+    "formsBlobSha": "fdbf78a6b8a336585b48461b40c2fe9836fa221a"
+  }
+}

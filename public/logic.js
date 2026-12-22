@@ -15,4 +15,4 @@ export function optionsFor(card,pool,random=Math.random){
  const candidates=[...new Set(pool.filter(p=>normal(p.term)!==normal(card.term)).map(p=>p.meaning))].filter(v=>normal(v)!==normal(card.meaning));
  return shuffle([card.meaning,...shuffle(candidates,random).slice(0,3)],random)
 }
-export const matches=(entry,query)=>[entry.term,entry.meaning,entry.roman||''].some(v=>v.toLocaleLowerCase().includes(query.toLocaleLowerCase().trim()));
+export const matches=(entry,query)=>[entry.term,entry.meaning,entry.roman||'',entry.variety||'',entry.category||''].some(v=>v.toLocaleLowerCase().includes(query.toLocaleLowerCase().trim()));
