@@ -1,10 +1,7 @@
-# Design system — Darfin Bahasa
-Guidance: UI/UX Pro Max skill (public repository), priority accessibility, touch, performance, responsive layout and semantic color. Database search CLI was not installed; design choices were made from its documented fallback checklist.
-- Calm learning dashboard: responsive sidebar + five-item mobile navigation; warm off-white surfaces, evergreen primary, lime accent and restrained material-like elevation.
-- Native Unicode glyphs identify courses, not country flags which may misrepresent languages.
-- Native script typography, dir=auto for Arabic and other text, visible focus, reduced motion and labeled controls.
-- Consistent 44px interactive targets, feedback on answer, responsive styles, no paid external fonts/scripts.
+# DarfinLingo dan Piko
 
-## V2
+Piko adalah maskot kodok hijau yang memakai headphone. Ikon aplikasi memakai bentuk wajah yang ringkas di atas warna hijau gelap. Ilustrasi utuh mendampingi sesi belajar.
 
-Original Darfin Bahasa monogram: an outlined D and an inner speech bubble, dark emerald with warm lime accent; SVG favicon and maskable PWA artwork. Prominent Wakatobi spotlight, explicit source/dialect filtering, thematic study modules, attributions and source links. Responsive cards, focus states, minimum 44px touch targets, reduced motion and existing dark mode retained. Existing user progress is not reset. Regional audio controls are not exposed when no reliable voice exists.
+Empat tujuan utama adalah Beranda, Belajar, Kamus dan Audio. Pilihan bahasa berada di atas. Progres dapat dibuka dari Beranda. Di web, tema dan pengelolaan data tersedia lewat Pengaturan. Kontrol Mahir dan Expert menunjukkan jumlah pilihan. Label sumber audio membedakan penutur, rekaman lokal dan sintesis.
+
+Uji layar kecil, huruf besar, perubahan orientasi, tampilan gelap web, navigasi keyboard, pembatasan gerak, penolakan mikrofon dan kegagalan jaringan. Dialog keluar sesi mempertahankan XP yang telah didapat.

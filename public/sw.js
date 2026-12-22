@@ -1,6 +1,11 @@
-// 3.0.2 — refresh core assets without evicting previously cached audio packs.
-const CACHE='darfin-bahasa-v3';
-const assets=['./','./index.html','./style.css','./app.js','./dialogs.js','./logic.js','./data/lessons.js','./audio-engine.js','./recordings.js','./frog.svg','./data/audio-recordings.json','./data/audio-sim.json','./data/nusax.json','./data/world-words.js','./data/lexicon-wakatobi.json','./data/lexicon-sultra-1.json','./data/lexicon-sultra-2.json','./data/lexicon-sultra-3.json','./data/lexicon-nusantara-1.json','./data/lexicon-nusantara-2.json','./data/lexicon-nusantara-3.json','./data/lexicon-nusantara-4.json','./data/lexicon-sources.json','./icon.svg','./icon-maskable.svg','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./manifest.webmanifest'];
+// Online first. Cache only the small application shell. Media is never precached.
+const CACHE='darfinlingo-shell-4';
+const assets=['./','./index.html','./style.css','./app.js','./dialogs.js','./logic.js','./audio-engine.js','./recordings.js','./frog.svg','./icon.svg','./manifest.webmanifest','./data/lessons.js','./data/world-words.js','./data/advanced.js'];
+const paths=new Set(assets.map(a=>new URL(a,location.href).pathname));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(assets)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('darfin-bahasa-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(fetch(e.request).then(res=>{if(res.ok&&(assets.some(a=>new URL(a,location.href).pathname===new URL(e.request.url).pathname)||new URL(e.request.url).pathname.startsWith('/audio/sim-'))){let copy=res.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(e.request,copy)));}return res;}).catch(async()=>await caches.match(e.request)||(e.request.mode==='navigate'?await caches.match('./index.html'):Response.error())));});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('darfinlingo-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{
+ const url=new URL(e.request.url);
+ if(e.request.method!=='GET'||url.origin!==location.origin||!paths.has(url.pathname))return;
+ e.respondWith((async()=>{const cache=await caches.open(CACHE);try{const response=await fetch(e.request);if(response.ok)await cache.put(url.pathname,response.clone()).catch(()=>{});return response}catch{return await cache.match(url.pathname)||Response.error()}})());
+});

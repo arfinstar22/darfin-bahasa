@@ -6,7 +6,11 @@ export function matchVoice(language, voices, card={}){
  const tags=language.group==='Dunia'?[base(language.locale)]:(LANG_TAGS[language.id]||[]);
  // The northern and southern Tukang Besi voices must not be silently interchanged.
  const allowed=language.id==='wakatobi'?(card.ref==='north'?['khc']:card.ref==='112'||card.ref==='south'?['bhq']:[]):tags;
- return (voices||[]).find(v=>language.locale&&base(language.locale)===base(v.lang)&&allowed.includes(base(v.lang))&&v.lang.toLowerCase()===language.locale.toLowerCase())||(voices||[]).find(v=>allowed.includes(base(v.lang)))||null;
+ // Never substitute a different named region for a course's declared locale.
+ const locale=(language.locale||'').toLowerCase().replaceAll('_','-');
+ const matching=(voices||[]).filter(v=>allowed.includes(base(v.lang))&&(!locale.includes('-')||v.lang.toLowerCase().replaceAll('_','-')===locale));
+ const score=v=>(v.localService===false?3:0)+(/natural|neural|premium|enhanced/i.test(v.name||'')?4:0)+(v.default?1:0);
+ return matching.sort((a,b)=>score(b)-score(a))[0]||null;
 }
 export const sourceKind=(card,language,recordings,synth,local,voices=[])=>{
  if(local?.has(card.id))return 'local';
@@ -15,13 +19,13 @@ export const sourceKind=(card,language,recordings,synth,local,voices=[])=>{
  if(synth?.[language?.id]?.clips?.[card.id])return 'sim';
  return null;
 };
-export const kindLabel=kind=>({local:'Rekaman lokal · belum diverifikasi',recorded:'Rekaman Lingua Libre',voice:'Suara perangkat',sim:'Simulasi fonetik (eksperimental)'})[kind]||'Belum ada audio';
+export const kindLabel=kind=>({local:'Rekaman lokal · belum diverifikasi',recorded:'Rekaman penutur',voice:'Suara sintetis perangkat',sim:'Simulasi fonetik (eksperimental)'})[kind]||'Belum ada audio';
 export const practicePool=(entries,kindOf,mode)=>entries.filter(c=>mode==='sim'?kindOf(c)==='sim':['local','recorded','voice'].includes(kindOf(c)));
 export class AudioEngine{
- constructor({onStatus=()=>{}}={}){this.onStatus=onStatus;this.recordings={};this.synth={};this.local=new Map();this.cache=new Map();this.token=0;this.current=null;this.ctx=null;this.objectURL=null;this.activeSource=null;this.media=null;}
+ constructor({onStatus=()=>{}}={}){this.onStatus=onStatus;this.recordings={};this.synth={};this.local=new Map();this.simEnabled=false;this.cache=new Map();this.token=0;this.current=null;this.ctx=null;this.objectURL=null;this.activeSource=null;this.media=null;}
  setData(recordings,synth,local){this.recordings=recordings||{};this.synth=synth||{};if(local)this.local=local;}
  voices(){return globalThis.speechSynthesis?.getVoices?.()||[]}
- kind(card,language){return sourceKind(card,language,this.recordings,this.synth,this.local,this.voices())}
+ kind(card,language){return sourceKind(card,language,this.recordings,this.simEnabled?this.synth:{},this.local,this.voices())}
  stop({silent=false}={}){
   this.token++;if(this.activeSource){try{this.activeSource.stop()}catch{}this.activeSource=null}
   if(this.media){this.media.pause();this.media.removeAttribute('src');this.media.load();this.media=null}
@@ -48,7 +52,7 @@ export class AudioEngine{
     const voice=matchVoice(language,this.voices(),card),speech=new SpeechSynthesisUtterance(card.term);speech.voice=voice;speech.lang=voice.lang;speech.rate=slow?.72:.93;speech.onstart=started;speech.onend=done;speech.onerror=()=>fail('Suara perangkat tidak dapat dimainkan.');speechSynthesis.speak(speech);return true;
    }
    let url;if(kind==='local'){this.objectURL=URL.createObjectURL(this.local.get(card.id).blob);url=this.objectURL}else url=this.recordings[card.id].url;
-   const media=new Audio(url);this.media=media;media.preload='auto';media.playbackRate=slow?.75:1;media.onended=done;media.onerror=()=>fail(kind==='recorded'?'Rekaman daring belum dapat dimuat. Buka tautan sumber atau pilih Simulasi.':'Rekaman lokal tidak dapat diputar.');
+   const media=new Audio(url);this.media=media;media.preload='auto';media.playbackRate=slow?.75:1;media.onended=done;media.onerror=()=>fail(kind==='recorded'?'Rekaman daring belum dapat dimuat. Periksa koneksi atau buka tautan sumber.':'Rekaman lokal tidak dapat diputar.');
    await media.play();if(token!==this.token){media.pause();return false}started();return true;
   }catch(e){fail(e.message);return false;}
  }

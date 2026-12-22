@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {setTimeout as delay} from 'node:timers/promises';
+
+test('existing profile, navigation, language change, expert choices and audio isolation',async()=>{
+ const handlers={},app={innerHTML:'',addEventListener:(key,fn)=>handlers[key]=fn};
+ globalThis.window={addEventListener(){},scrollTo(){}};
+ globalThis.location={hash:''};
+ globalThis.document={documentElement:{dataset:{}},querySelector:s=>s==='#app'?app:null,querySelectorAll:()=>[]};
+ let stored={xp:123,language:'en'};
+ globalThis.localStorage={getItem:k=>k==='darfin-bahasa-v1'?JSON.stringify(stored):null,setItem:(k,v)=>stored=JSON.parse(v)};
+ globalThis.fetch=async path=>({ok:true,json:async()=>JSON.parse(await readFile(new URL('../public/'+path,import.meta.url),'utf8'))});
+ const click=dataset=>handlers.click({target:{closest:()=>({dataset})}});
+ const doAction=action=>click({action});
+ await import('../public/app.js');
+ for(let i=0;i<100&&app.innerHTML.includes('Menyiapkan materi');i++)await delay(10);
+ assert.match(app.innerHTML,/DarfinLingo/);
+ assert.match(app.innerHTML,/>123</);
+ assert.equal(app.innerHTML.match(/class="nav-item active"/g).length,1);
+ for(const name of ['catalog','dictionary','settings','progress','sources','audio','studio','learn','home'])doAction('nav:'+name);
+ click({lang:'wakatobi'});
+ doAction('nav:audio');
+ assert.match(app.innerHTML,/Belum ada rekaman/);
+ assert.doesNotMatch(app.innerHTML,/data-action="train:listen"/);
+ assert.match(app.innerHTML,/train:listen-sim/);
+ click({lang:'en'});
+ doAction('nav:audio');
+ assert.match(app.innerHTML,/27 rekaman/);
+ doAction('nav:learn');
+ doAction('level:advanced');assert.equal(stored.level,'advanced');
+ doAction('level:expert');doAction('train:quiz');
+ assert.equal(app.innerHTML.match(/data-choice=/g).length,6);
+ click({choice:'0'});
+ assert.match(app.innerHTML,/class="feedback/);
+ doAction('next');
+ assert.match(app.innerHTML,/2 \/ 8/);
+});
