@@ -39,6 +39,7 @@ final class UiIcon extends Drawable {
         case "sound":line(c,3,9,7,9,12,4,12,20,7,15,3,15,3,9);curve(c,16,8,19,10,19,14,16,16);curve(c,19,5,24,9,24,15,19,19);break;
         case "info":circle(c,12,12,9);line(c,12,11,12,17);circle(c,12,7,0.5f);break;
         case "check":line(c,4,12,9,17,20,6);break;
+        case "lock":rect(c,5,11,19,21,2);curve(c,8,11,8,3,16,3,16,11);break;
         case "list":line(c,9,6,21,6);line(c,9,12,21,12);line(c,9,18,21,18);circle(c,4,6,0.6f);circle(c,4,12,0.6f);circle(c,4,18,0.6f);break;
         case "clock":circle(c,12,12,9);line(c,12,6,12,12,16,14);break;
         default:circle(c,12,12,7);

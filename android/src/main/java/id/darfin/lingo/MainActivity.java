@@ -240,9 +240,61 @@ public final class MainActivity extends Activity {
         pair(page,tile("headphones","Listening",audioCount()+" entri bersuara",MINT,GREEN,()->go("audio")),tile("keyboard","Ketik terjemahan","Tulis arti dalam bahasa Indonesia",BLUE,BLUE_INK,()->start("type","")));
         if(missed()>0)add(page,listCard("repeat","Tinjau kesalahan",missed()+" kata perlu latihan lagi",AMBER,AMBER_INK,()->start("retry","")),11);
         if(dueCount()>0)add(page,listCard("clock","Ulangi kata terjadwal",dueCount()+" kata siap diulang",MINT,GREEN,()->start("review","")),11);
-        section("Topik belajar","Pilih materi sesuai kebutuhanmu.");Map<String,Integer> map=new LinkedHashMap<>();Map<String,Integer> known=new LinkedHashMap<>();
-        for(JSONObject c:all()){String t=topic(c);map.put(t,map.containsKey(t)?map.get(t)+1:1);if(prefs.getBoolean("know."+id(c),false))known.put(t,known.containsKey(t)?known.get(t)+1:1);}
-        for(String key:map.keySet()){int n=known.containsKey(key)?known.get(key):0;add(page,listCard("book",key,n+" / "+map.get(key)+" kata",MINT,GREEN,()->start("quiz",key)),8);}
+        section("Jalur belajar","Ikuti pelajaran satu per satu, delapan kata setiap sesi.");
+        Map<String,ArrayList<JSONObject>> units=new LinkedHashMap<>();
+        for(JSONObject c:all()){String t=topic(c);ArrayList<JSONObject> list=units.get(t);if(list==null){list=new ArrayList<>();units.put(t,list);}list.add(c);}
+        for(Map.Entry<String,ArrayList<JSONObject>> e:units.entrySet())pathUnit(e.getKey(),e.getValue());
+    }
+
+    void pathLine(){
+        View line=new View(this);line.setBackgroundColor(LINE);LinearLayout.LayoutParams lp=size(3,14);lp.leftMargin=dp(26);page.addView(line,lp);
+    }
+
+    void pathUnit(String topic,ArrayList<JSONObject> words){
+        int size=8,chunks=(words.size()+size-1)/size;
+        int[] known=new int[chunks];
+        for(int i=0;i<words.size();i++)if(prefs.getBoolean("know."+id(words.get(i)),false))known[i/size]++;
+        int current=-1;
+        for(int i=0;i<chunks;i++){int len=Math.min(size,words.size()-i*size);if(known[i]<len){current=i;break;}}
+        boolean allDone=current==-1;
+        LinearLayout head=panel(WHITE);LinearLayout top=row();top.addView(iconBadge("book",MINT,GREEN,20),size(40,40));
+        LinearLayout copy=column();add(copy,strong(topic,16,INK),0);int totalKnown=0;for(int n:known)totalKnown+=n;
+        add(copy,text(totalKnown+" / "+words.size()+" kata",12,MUTED,false),3);flex(top,copy,10);
+        head.addView(top,size(-1,-2));progress(head,words.size(),totalKnown,8,false);
+        for(int i=0;i<chunks;i++){
+            if(i>0)pathLine();
+            int len=Math.min(size,words.size()-i*size);boolean done=known[i]==len,locked=!done&&i!=current;
+            pathNode(topic,i,known[i],len,done,locked);
+        }
+        pathLine();
+        LinearLayout check=row();check.setGravity(Gravity.CENTER_VERTICAL);check.setPadding(dp(4),dp(4),dp(4),dp(4));
+        LinearLayout trophy=column();trophy.setGravity(Gravity.CENTER);trophy.setBackground(box(allDone?AMBER:PAPER,24));
+        trophy.addView(icon("trophy",allDone?AMBER_INK:MUTED,20),size(24,24));check.addView(trophy,size(44,44));
+        LinearLayout checkCopy=column();add(checkCopy,strong("Kuis topik",14,allDone?INK:MUTED),0);
+        add(checkCopy,text(allDone?"Uji campuran materi topik ini":"Selesaikan semua pelajaran dulu",11,MUTED,false),3);flex(check,checkCopy,12);
+        check.setContentDescription("Kuis topik "+topic);if(allDone)touch(check,()->start("quiz",topic),0x22238258);else check.setAlpha(.7f);
+        add(page,check,4);reveal(check,chunks);
+    }
+
+    void pathNode(String topic,int index,int known,int total,boolean done,boolean locked){
+        LinearLayout line=row();line.setGravity(Gravity.CENTER_VERTICAL);line.setPadding(dp(4),dp(4),dp(4),dp(4));
+        LinearLayout badge=column();badge.setGravity(Gravity.CENTER);badge.setBackground(box(done?GREEN:locked?PAPER:MINT,24));
+        badge.addView(icon(done?"check":locked?"lock":"play",done?WHITE:locked?MUTED:GREEN,19),size(23,23));
+        line.addView(badge,size(44,44));
+        LinearLayout copy=column();add(copy,strong("Pelajaran "+(index+1),14,done?GREEN:locked?MUTED:INK),0);
+        add(copy,text(done?"Selesai · ulangi":locked?"Selesaikan pelajaran sebelumnya":known+" / "+total+" kata",11,MUTED,false),3);flex(line,copy,12);
+        line.setContentDescription("Pelajaran "+(index+1)+" "+topic);
+        if(locked)line.setAlpha(.7f);else touch(line,()->startLesson(topic,index),0x22238258);
+        add(page,line,4);reveal(line,Math.min(index,6));
+    }
+
+    void startLesson(String category,int index){
+        round.clear();
+        for(JSONObject c:all())if(topic(c).equals(category))round.add(c);
+        int from=index*8;
+        if(from>=round.size()){toast("Pelajaran ini belum tersedia.");return;}
+        round=new ArrayList<>(round.subList(from,Math.min(round.size(),from+8)));
+        launch("quiz");
     }
 
     String topic(JSONObject c){
@@ -342,6 +394,9 @@ public final class MainActivity extends Activity {
             if(mode.equals("retry")&&!prefs.getBoolean("miss."+id(c),false))continue;
             round.add(c);
         }
+        launch(mode);
+    }
+    void launch(String mode){
         if(round.isEmpty()){toast("Belum ada entri untuk latihan ini.");return;}
         Collections.shuffle(round);while(round.size()>8)round.remove(round.size()-1);origin=screen;step=score=combo=0;kind=mode;prepare();navigate("quiz");
     }
