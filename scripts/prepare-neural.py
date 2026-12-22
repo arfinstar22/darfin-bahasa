@@ -6,6 +6,8 @@ to a service. Model licenses are checked before synthesis.
 import hashlib, json, pathlib, re, subprocess, sys, tempfile, urllib.request, wave
 from urllib.parse import quote
 from piper import PiperVoice
+from imageio_ffmpeg import get_ffmpeg_exe
+FFMPEG=get_ffmpeg_exe()
 
 base='https://huggingface.co/rhasspy/piper-voices/resolve/main/'
 source='https://huggingface.co/rhasspy/piper-voices/blob/main/'
@@ -15,7 +17,7 @@ models={
  'de':['de_DE-thorsten-medium'],
  'fr':['fr_FR-siwis-medium'],
  'es':['es_ES-sharvard-medium'],
- 'en':['en_US-amy-medium','en_US-ryan-medium','en_US-lessac-medium'],
+ 'en':['en_US-ljspeech-medium','en_US-amy-medium','en_US-ryan-medium','en_US-lessac-medium'],
  'pt':['pt_BR-faber-medium','pt_BR-edresson-medium'],
  'it':['it_IT-riccardo-x_low','it_IT-paola-medium'],
  'nl':['nl_NL-mls_5809-low','nl_NL-mls-medium'],
@@ -44,6 +46,7 @@ def license_of(card,name):
    return 'CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'
  for line in text.splitlines():
   if 'license' not in line or re.search(r'non.commercial|cc.by.nc|cc.by.nd|unknown|no license',line):continue
+  if 'public domain' in line:return 'Public domain','https://creativecommons.org/publicdomain/mark/1.0/'
   if 'cc0' in line:return 'CC0','https://creativecommons.org/publicdomain/zero/1.0/'
   m=re.search(r'cc[ -]by(?:[ -](sa))?[ -]*([34]\.0)',line)
   if not m:m=re.search(r'creativecommons\.org/licenses/by(-sa)?/([34]\.0)',line)
@@ -71,7 +74,7 @@ for lang in sys.argv[1:] or models:
      if not re.fullmatch(r'[a-zA-Z0-9_-]+',id):raise ValueError(id)
      wav=tmp/'clip.wav'
      with wave.open(str(wav),'wb') as w:voice.synthesize_wav(c['term'],w)
-     subprocess.run(['ffmpeg','-y','-v','error','-i',str(wav),'-codec:a','libmp3lame','-b:a','48k',str(target)],check=True)
+     subprocess.run([FFMPEG,'-y','-v','error','-i',str(wav),'-codec:a','libmp3lame','-b:a','48k',str(target)],check=True)
      if target.stat().st_size<500:raise RuntimeError('Empty audio '+id)
      manifest[id]={'lang':lang,'term':c['term'],'file':'audio/neural/'+target.name,'model':name,'license':lic[0],'licenseUrl':lic[1],'sourcePage':source+path+'MODEL_CARD','kind':'generated'}
     print(lang,'generated',len(catalog[lang]),flush=True)
