@@ -36,3 +36,42 @@ main{align-content:start;min-width:0;overflow-wrap:break-word}body{overscroll-be
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .offline-pack{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0}.offline-pack p{margin:4px 0 0}.lesson-footer>.btn.secondary.small{margin-top:8px}
 @media(max-width:460px){.offline-pack{align-items:stretch;flex-direction:column}.lesson-footer>.btn.secondary.small{width:100%}}
+
+/* Shared confirmation surface — native dialog semantics, original Darfin UI. */
+html.confirmation-open body{overflow:hidden}
+.confirmation-dialog{--dialog-surface:#fff;--dialog-panel:#f3f6f0;--dialog-action:#174c3d;--dialog-action-ink:#fff;--dialog-muted:#607168;--dialog-icon:#e1eee3;--dialog-danger:#aa3836;position:fixed;inset:0;margin:auto;width:min(444px,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--line);border-radius:24px;background:var(--dialog-surface);color:var(--ink);box-shadow:0 28px 85px #0b201f40,0 4px 18px #0c2b2017;overflow:auto;overscroll-behavior:contain}
+.confirmation-dialog[open]{animation:confirmation-in .24s cubic-bezier(.2,.8,.2,1) both}
+.confirmation-dialog::backdrop{background:rgba(15,29,27,.54);backdrop-filter:blur(5px);animation:confirmation-fade .2s ease-out}
+.confirmation-backdrop{position:fixed;inset:0;background:rgba(15,29,27,.54);backdrop-filter:blur(5px);z-index:99}.confirmation-backdrop[hidden]{display:none}.confirmation-dialog.fallback{z-index:100}
+.confirmation-body{padding:27px 28px 23px;display:flex;flex-direction:column;gap:11px}
+.confirmation-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;gap:12px}
+.confirmation-symbol{width:54px;height:54px;display:grid;place-items:center;border-radius:17px;background:var(--dialog-icon);color:#23654c;flex:none;border:1px solid #d0e3d4}
+.confirmation-symbol svg{width:28px;height:28px}
+.confirmation-close{background:transparent;border:1px solid transparent;border-radius:11px;width:40px;height:40px;display:grid;place-items:center;color:var(--dialog-muted);margin:-3px -5px 0 0}
+.confirmation-close svg{width:20px;height:20px}.confirmation-close:hover{background:var(--dialog-panel);border-color:var(--line)}
+.confirmation-dialog h2{font-size:26px;line-height:1.18;font-weight:770;letter-spacing:-.8px;margin:0}
+#confirmation-description{font-size:14px;line-height:1.65;color:var(--dialog-muted)}
+.confirmation-progress{margin-top:7px;background:var(--dialog-panel);border:1px solid var(--line);padding:14px 15px;border-radius:14px;display:grid;gap:12px}
+.confirmation-progress[hidden],.confirmation-note[hidden]{display:none}
+.confirmation-progress-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.confirmation-progress-top>div{display:grid;gap:2px}
+.confirmation-caption{font-size:11px;font-weight:650;color:var(--dialog-muted)}.confirmation-progress strong{font-size:14px;font-weight:750}
+.confirmation-xp{font-size:12px;font-weight:760;color:var(--accent);background:var(--dialog-icon);padding:5px 10px;border-radius:8px;white-space:nowrap}
+.confirmation-progress progress{width:100%;height:7px;appearance:none;-webkit-appearance:none;border:none;border-radius:10px;overflow:hidden;background:var(--line);color:#4d9872}
+.confirmation-progress progress::-webkit-progress-bar{background:var(--line);border-radius:10px}.confirmation-progress progress::-webkit-progress-value{background:#4d9872;border-radius:10px}.confirmation-progress progress::-moz-progress-bar{background:#4d9872;border-radius:10px}
+.confirmation-note{font-size:12px;line-height:1.5;padding:11px 13px;border-radius:10px;background:#fdf0eb;color:#963f34;border:1px solid #f0d8d0;margin-top:3px}
+.confirmation-actions{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;padding:17px 28px 25px;border-top:1px solid var(--line);background:var(--dialog-surface)}
+.confirmation-actions button{display:flex;align-items:center;justify-content:center;min-height:47px;border-radius:11px;font-size:13px;line-height:1.25;font-weight:750;padding:12px 11px}
+.confirmation-accept{background:transparent;border:1px solid var(--line);color:var(--ink)}.confirmation-accept:hover{background:var(--dialog-panel);border-color:var(--dialog-muted)}
+.confirmation-cancel{background:var(--dialog-action);color:var(--dialog-action-ink);border:1px solid transparent;box-shadow:0 4px 10px #13443120}.confirmation-cancel:hover{filter:brightness(1.12)}
+.confirmation-dialog[data-kind=danger] .confirmation-symbol{background:#fae8e4;color:var(--dialog-danger);border-color:#f1d6d0}
+.confirmation-dialog[data-kind=danger] .confirmation-accept{background:var(--dialog-danger);border-color:var(--dialog-danger);color:#fff}
+.confirmation-dialog[data-kind=danger] .confirmation-cancel{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.confirmation-dialog[data-kind=danger] .confirmation-cancel:hover{background:var(--dialog-panel)}
+[data-theme=dark] .confirmation-dialog{--dialog-surface:#1c2d27;--dialog-panel:#243b31;--dialog-action:#d9ee91;--dialog-action-ink:#183a2b;--dialog-muted:#b5c6bc;--dialog-icon:#314b3e;--dialog-danger:#a43e3c;box-shadow:0 32px 90px #0008}
+[data-theme=dark] .confirmation-symbol{color:#d9ee91;border-color:#3c594a}
+[data-theme=dark] .confirmation-dialog[data-kind=danger] .confirmation-symbol{background:#472c2b;border-color:#66413c;color:#f7aca5}
+[data-theme=dark] .confirmation-note{background:#3e2927;border-color:#613b37;color:#ffc2b8}
+@keyframes confirmation-in{from{opacity:0;transform:translateY(12px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes confirmation-fade{from{opacity:0}to{opacity:1}}
+@media(max-width:540px){.confirmation-dialog{margin:auto auto max(12px,env(safe-area-inset-bottom));width:calc(100% - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-bottom));border-radius:23px}.confirmation-body{padding:23px 21px 20px}.confirmation-dialog h2{font-size:24px}.confirmation-actions{padding:15px 21px 20px;gap:8px;grid-template-columns:1fr 1.25fr}.confirmation-actions button{min-height:50px}}
+@media(max-width:345px){.confirmation-actions{grid-template-columns:1fr}.confirmation-cancel{grid-row:1}.confirmation-body{padding:20px 17px 17px}.confirmation-actions{padding:13px 17px 17px}}
