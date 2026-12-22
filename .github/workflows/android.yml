@@ -1,16 +1,22 @@
 name: DarfinLingo Android
 on:
   push:
-    paths: ['android/**', 'public/data/**', 'public/icon-512.png', 'public/logic.js', '.github/workflows/android.yml']
+    branches: [main]
+    paths: ['android/**', 'public/**', 'scripts/**', 'tests/**', 'package.json', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: darfinlingo-android-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -18,38 +24,106 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Validate web and release contract
+        run: npm test && npm run build
       - name: Prepare Android SDK
         run: |
           if [ ! -f "$ANDROID_HOME/build-tools/35.0.0/aapt2" ] || [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           fi
+      - name: Assign monotonically increasing version
+        run: |
+          base=$(node -p "require('./package.json').version")
+          version="$base-b$GITHUB_RUN_NUMBER"
+          code=$((100000 + GITHUB_RUN_NUMBER))
+          printf 'DARFIN_VERSION_NAME=%s\nDARFIN_VERSION_CODE=%s\n' "$version" "$code" >> "$GITHUB_ENV"
       - name: Prepare signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
+            umask 077
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/darfinlingo.jks"
             echo "DARFIN_KEYSTORE=$RUNNER_TEMP/darfinlingo.jks" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "Official signing key is required for a public release." >&2
+            exit 1
           fi
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then echo "DARFIN_RELEASE_REQUIRED=1" >> "$GITHUB_ENV"; fi
       - name: Build and verify APK
         env:
           DARFIN_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           DARFIN_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           DARFIN_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: bash android/build.sh
+      - name: Remove temporary signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/darfinlingo.jks"
       - uses: actions/upload-artifact@v4
         with:
-          name: DarfinLingo-4.3.0-Android
-          path: android/build/DarfinLingo-4.3.0.apk
+          name: DarfinLingo-${{ env.DARFIN_VERSION_NAME }}-Android
+          path: ${{ env.APK_PATH }}
           if-no-files-found: error
           retention-days: 30
       - name: Check native UI on Android 15
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
-        timeout-minutes: 8
+        if: github.ref == 'refs/heads/main'
+        timeout-minutes: 10
         run: bash android/tools/smoke.sh
       - uses: actions/upload-artifact@v4
-        if: always() && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main')
+        if: always() && github.ref == 'refs/heads/main'
         with:
           name: Android-screens
           path: android/build/*.png
           retention-days: 5
+      - name: Prepare official release artifact
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p dist
+          cp "$APK_PATH" dist/DarfinLingo.apk
+          printf '%s\n' "$DARFIN_VERSION_NAME" > dist/version.txt
+          sha256sum dist/DarfinLingo.apk
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: official-release
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: official-release
+          path: dist
+      - name: Publish verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(cat dist/version.txt)
+          tag="v$version"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-b[0-9]+$ ]]
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null || true)
+          if [[ "$latest" =~ -b([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -ge "$GITHUB_RUN_NUMBER" ]; then
+            echo "This build is not newer than the public release."
+            exit 0
+          fi
+          # A rerun of a published build must not replace an existing APK.
+          if gh release view "$tag" --json isDraft --jq '.isDraft' > /tmp/draft 2>/dev/null; then
+            if [ "$(cat /tmp/draft)" = false ]; then
+              echo "Release already published."
+              exit 0
+            fi
+            gh release upload "$tag" dist/DarfinLingo.apk --clobber
+          else
+            gh release create "$tag" dist/DarfinLingo.apk --draft --target "$GITHUB_SHA" \
+              --title "DarfinLingo $version" --notes "Pembaruan DarfinLingo dari commit $GITHUB_SHA. APK resmi ditandatangani dengan kunci rilis tetap."
+          fi
+          gh release edit "$tag" --draft=false --latest

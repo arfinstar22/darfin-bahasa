@@ -28,7 +28,8 @@ public final class MainActivity extends Activity {
     LinearLayout root, page, links, header;
     TextView languageLabel;
     View navDivider;
-    boolean entering=true;
+    boolean entering=true, reactionPending=false;
+    AppUpdater updater;
     ScrollView scroll;
     JSONArray courses;
     JSONObject language;
@@ -112,17 +113,28 @@ public final class MainActivity extends Activity {
         if(motion())f.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
           AnimatorSet one; ObjectAnimator idle;
           public void onViewAttachedToWindow(View v){
-            float hop=mood.equals("sad")?dp(3):-dp(mood.equals("finish")?13:7);
-            if(!mood.equals("idle")){
+            f.setPivotY(f.getHeight()>0?f.getHeight()*.86f:dp(width)*.84f);
+            boolean sad=mood.equals("sad"),celebrate=mood.equals("happy")||mood.equals("combo")||mood.equals("finish");
+            if(sad||celebrate){
+                float hop=-dp(mood.equals("combo")||mood.equals("finish")?17:12);
                 one=new AnimatorSet();
-                one.playTogether(ObjectAnimator.ofFloat(f,"translationY",0,hop,0),ObjectAnimator.ofFloat(f,"scaleX",1,mood.equals("sad")?.96f:1.06f,1),ObjectAnimator.ofFloat(f,"scaleY",1,mood.equals("sad")?.96f:1.06f,1),ObjectAnimator.ofFloat(f,"rotation",0,mood.equals("sad")?-7:4,0));
-                one.setInterpolator(new android.view.animation.DecelerateInterpolator());one.setDuration(580);one.start();
+                if(celebrate)one.playTogether(
+                    ObjectAnimator.ofFloat(f,"translationY",0,dp(3),hop,dp(1),-dp(3),0),
+                    ObjectAnimator.ofFloat(f,"rotation",0,0,-5,3,-1,0),
+                    ObjectAnimator.ofFloat(f,"scaleX",1,1.08f,.98f,1.05f,1,1),
+                    ObjectAnimator.ofFloat(f,"scaleY",1,.92f,1.08f,.96f,1.02f,1));
+                else one.playTogether(
+                    ObjectAnimator.ofFloat(f,"translationY",0,dp(4),dp(2),0),
+                    ObjectAnimator.ofFloat(f,"rotation",0,-6,3,0),
+                    ObjectAnimator.ofFloat(f,"scaleX",1,.97f,1,1),
+                    ObjectAnimator.ofFloat(f,"scaleY",1,.98f,1,1));
+                one.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());one.setDuration(celebrate?760:670);one.start();
             }
-            if(width>=90&&(mood.equals("idle")||mood.equals("happy")||mood.equals("finish"))){
-              idle=ObjectAnimator.ofFloat(f,"translationY",0,-dp(5),0);idle.setStartDelay(680);idle.setDuration(2300);idle.setRepeatCount(2);idle.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());idle.start();
+            if(width>=56&&(mood.equals("idle")||mood.equals("think")||mood.equals("listen")||celebrate)){
+              idle=ObjectAnimator.ofFloat(f,"translationY",0,-dp(width>=90?5:3),0);idle.setStartDelay(celebrate?850:100);idle.setDuration(mood.equals("listen")?1700:2800);idle.setRepeatCount(width>=90?4:2);idle.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());idle.start();
             }
           }
-          public void onViewDetachedFromWindow(View v){if(one!=null)one.cancel();if(idle!=null)idle.cancel();f.setTranslationY(0);}
+          public void onViewDetachedFromWindow(View v){if(one!=null)one.cancel();if(idle!=null)idle.cancel();f.setTranslationY(0);f.setRotation(0);f.setScaleX(1);f.setScaleY(1);}
         });
         return f;
     }
@@ -140,7 +152,7 @@ public final class MainActivity extends Activity {
         default:return "DarfinLingo";}}
     List<JSONObject> all(){JSONArray arr=language.optJSONArray("items");ArrayList<JSONObject> items=new ArrayList<>();for(int i=0;i<arr.length();i++){JSONObject x=arr.optJSONObject(i);if(dialect.isEmpty()||dialect.equals(x.optString("variety")))items.add(x);}return items;}
     @Override public void onCreate(Bundle state){
-        super.onCreate(state);prefs=getSharedPreferences("darfinlingo",MODE_PRIVATE);expert=prefs.getBoolean("expert",true);
+        super.onCreate(state);prefs=getSharedPreferences("darfinlingo",MODE_PRIVATE);updater=new AppUpdater(this);expert=prefs.getBoolean("expert",true);
         root=column();root.setBackgroundColor(PAPER);root.setFitsSystemWindows(true);setContentView(root);
         getWindow().setStatusBarColor(PAPER);getWindow().setNavigationBarColor(WHITE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -190,6 +202,7 @@ public final class MainActivity extends Activity {
     }
     void home(){
         add(page,strong("Halo, pembelajar!",25,INK),8);
+        LinearLayout updateSlot=column();add(page,updateSlot,8);updater.attachHome(updateSlot);
         int done=learned(),total=all().size();
         LinearLayout hero=panel(GREEN),line=row(),copy=column();hero.setBackground(heroGradient());hero.setClipChildren(false);hero.setPadding(dp(17),dp(16),dp(17),dp(16));
         TextView eyebrow=text("KELAS AKTIF",10,LIME,true);eyebrow.setLetterSpacing(.09f);add(copy,eyebrow,0);add(copy,strong(name(),28,WHITE),7);add(copy,text(language.optString("native"),14,0xffe0f0e5,false),5);
@@ -432,8 +445,12 @@ public final class MainActivity extends Activity {
             String letter=String.valueOf((char)('A'+n++));LinearLayout b=row();int tint=correct?MINT:chosen?0xfffbe4e0:WHITE;int fg=correct?GREEN:chosen?RED:INK;b.setBackground(box(tint,15));b.setPadding(dp(11),dp(10),dp(12),dp(10));b.setMinimumHeight(dp(52));
             TextView tag=strong(letter,14,fg);tag.setGravity(Gravity.CENTER);tag.setBackground(box(correct||chosen?WHITE:PAPER,9));b.addView(tag,size(32,32));TextView answerText=text(item,15,fg,true);flex(b,answerText,10);if(correct||chosen)b.addView(icon(correct?"check":"close",fg,20),size(24,24));
             b.setContentDescription(letter+" "+item);touch(b,()->answer(item),0x22238258);if(selected!=null)b.setEnabled(false);else if(listening&&!heard){b.setEnabled(false);b.setAlpha(.55f);}add(choices,b,7);
+            if(reactionPending&&motion()&&(correct||chosen)){
+                if(correct){ObjectAnimator pulse=ObjectAnimator.ofFloat(b,"scaleX",1f,1.018f,1f);pulse.setDuration(400);pulse.start();}
+                else{ObjectAnimator shake=ObjectAnimator.ofFloat(b,"translationX",0,-dp(5),dp(4),-dp(2),0);shake.setDuration(380);shake.start();}
+            }
         }
-        if(selected!=null){boolean good=correct(c,selected);LinearLayout result=panel(good?MINT:0xfff9e5e1),feedbackRow=row();feedbackRow.addView(frog(76,good?(combo>=3?"combo":"happy"):"sad"),size(76,76));flex(feedbackRow,text(good?(combo>=3?"Kombo "+combo+"!":"Tepat sekali!"):"Belum tepat. Coba lagi!",17,good?GREEN:RED,true),12);add(result,feedbackRow,0);
+        if(selected!=null){boolean good=correct(c,selected);LinearLayout result=panel(good?MINT:0xfff9e5e1),feedbackRow=row();FrameLayout art=new FrameLayout(this);art.setClipChildren(false);art.addView(new ReactionBurst(this,good,reactionPending),new FrameLayout.LayoutParams(-1,-1));FrameLayout.LayoutParams mascot=new FrameLayout.LayoutParams(dp(72),dp(72),Gravity.CENTER);art.addView(frog(72,good?(combo>=3?"combo":"happy"):"sad"),mascot);feedbackRow.addView(art,size(94,94));LinearLayout feedbackCopy=column();add(feedbackCopy,text(good?(combo>=3?"Kombo "+combo+"!":"Tepat sekali!"):"Belum tepat. Coba lagi!",17,good?GREEN:RED,true),0);add(feedbackCopy,text(good?"+"+(expert?15:10)+" XP":"Masuk daftar pengulangan",12,good?GREEN:RED,true),6);flex(feedbackRow,feedbackCopy,9);add(result,feedbackRow,0);
             add(result,text(term(c)+"  ·  "+meaning(c),16,INK,true),6);add(result,text(source(c),12,MUTED,false),5);
             if(kind.equals("listen"))add(result,text(audioSource(c),13,MUTED,false),7);
             action(result,"Lanjut",GREEN,"arrow",()->{stopAudio();step++;if(step<round.size())prepare();else prefs.edit().putInt("sessions",prefs.getInt("sessions",0)+1).apply();entering=true;render();});if(motion())reveal(result,0);
@@ -446,17 +463,17 @@ public final class MainActivity extends Activity {
         if(selected!=null)return;stopAudio();selected=value;root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);JSONObject c=round.get(step);boolean ok=correct(c,value);
         SharedPreferences.Editor change=prefs.edit().putBoolean("miss."+id(c),!ok).putLong("due."+id(c),System.currentTimeMillis()+(ok?86400000L:0L));
         if(ok){score++;combo++;change.putBoolean("know."+id(c),true).putInt("xp",xp()+(expert?15:10));}else combo=0;
-        change.apply();render();
+        change.apply();reactionPending=true;render();reactionPending=false;
     }
     void credits(){
-        title("Sumber & privasi");hint("Materi DarfinLingo disimpan bersama aplikasi. Progres dan kata tersimpan tetap di perangkat. Suara sintetis dapat diproses oleh penyedia suara Android.");
+        title("Aplikasi & privasi");hint(updater.versionLabel());action(page,"Periksa update",MINT,"download",()->updater.showDialog(true));hint("Materi DarfinLingo disimpan bersama aplikasi. Progres dan kata tersimpan tetap di perangkat. Suara sintetis dapat diproses oleh penyedia suara Android.");
         hint("NusaX dan NusaX-Lexicon, Winata dkk. (2023), CC BY-SA. ABVD, Greenhill, Blust & Gray (2008), dan ASJP, CC BY 4.0. Adaptasi arti bahasa Indonesia dan tema oleh DarfinLingo.");
         hint("Rekaman penutur diputar dari Wikimedia Commons. Audio AI berasal dari model bahasa berlisensi. Lihat penutur, berkas dan lisensi di detail kata. Label kelompok Wakatobi mengikuti daftar sumber.");
         action(page,"Daftar sumber lengkap",WHITE,()->open("https://darfin-bahasa.pages.dev/#sources"));
         action(page,"NusaX",WHITE,()->open("https://github.com/IndoNLP/nusax"));
         action(page,"Lisensi CC BY 4.0",WHITE,()->open("https://creativecommons.org/licenses/by/4.0/"));
     }
-    @Override protected void onResume(){super.onResume();foreground=true;}
-    @Override protected void onPause(){foreground=false;stopAudio();super.onPause();}
-    @Override protected void onDestroy(){stopAudio();if(tts!=null)tts.shutdown();handler.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override protected void onResume(){super.onResume();foreground=true;if(updater!=null)updater.onResume();}
+    @Override protected void onPause(){if(updater!=null)updater.onPause();foreground=false;stopAudio();super.onPause();}
+    @Override protected void onDestroy(){if(updater!=null)updater.destroy();stopAudio();if(tts!=null)tts.shutdown();handler.removeCallbacksAndMessages(null);super.onDestroy();}
 }

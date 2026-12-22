@@ -7,7 +7,7 @@ test('existing profile, navigation, language change, expert choices and audio is
  const handlers={},app={innerHTML:'',addEventListener:(key,fn)=>handlers[key]=fn};
  globalThis.window={addEventListener(){},scrollTo(){}};
  globalThis.location={hash:''};
- globalThis.document={documentElement:{dataset:{}},querySelector:s=>s==='#app'?app:null,querySelectorAll:()=>[]};
+ globalThis.document={addEventListener(){},documentElement:{dataset:{}},querySelector:s=>s==='#app'?app:null,querySelectorAll:()=>[]};
  let stored={xp:123,language:'en'};
  globalThis.localStorage={getItem:k=>k==='darfin-bahasa-v1'?JSON.stringify(stored):null,setItem:(k,v)=>stored=JSON.parse(v)};
  globalThis.fetch=async path=>({ok:true,json:async()=>JSON.parse(await readFile(new URL('../public/'+path,import.meta.url),'utf8'))});

@@ -26,7 +26,7 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 sleep 10
-adb install android/build/DarfinLingo-4.3.0.apk
+adb install "${APK_PATH:-android/build/DarfinLingo-4.4.0.apk}"
 adb shell am start -W -n id.darfin.lingo/.MainActivity
 sleep 5
 python3 - <<'PY'
@@ -95,6 +95,10 @@ time.sleep(2)
 compact=state('compact','Beranda');tap(compact['Beranda'])
 compact=state('compact-home','Mulai belajar')
 assert all(k in compact for k in ['Beranda','Belajar','Kamus','Audio'])
+# Update UI remains available even with limited network.
+tap(compact['Sumber dan privasi'])
+info=state('updates-info','Periksa update');tap(info['Periksa update'])
+update=state('updates-dialog','Pembaruan aplikasi');assert any('Versi ' in key for key in update)
 sp.run(['adb','shell','wm','size','reset'],check=True)
 sp.run(['adb','shell','wm','density','reset'],check=True)
 PY
