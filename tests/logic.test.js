@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {dayKey,streak,review,optionsFor,normal,matches,shuffle} from '../public/logic.js';
+import {languages,starter} from '../public/data/lessons.js';
+import {readFileSync} from 'node:fs';
+const data=JSON.parse(readFileSync(new URL('../public/data/nusax.json',import.meta.url)));
+test('catalog includes all planned languages and three additional Nusantara languages',()=>{assert.equal(languages.length,19);assert.equal(new Set(languages.map(l=>l.id)).size,19);assert.equal(starter.wakatobi.length,0)});
+test('eight international language packs each include 32 starter phrases',()=>{for(const l of languages.filter(x=>x.group==='Dunia'))assert.equal(starter[l.id].length,32)});
+test('real corpus is attributed and contains 330 entries in 11 languages',()=>{assert.equal(Object.values(data).flat().length,330);for(const e of Object.values(data).flat())assert.ok(e.term&&e.meaning&&e.source==='nusax'&&Number.isInteger(e.row))});
+test('all entries have unique stable IDs and nonempty text',()=>{const cards=[...Object.values(starter).flat(),...Object.values(data).flat()];assert.equal(new Set(cards.map(c=>c.id)).size,cards.length);for(const c of cards)assert.ok(c.term&&c.meaning)});
+test('SM-2 interval progression and lapse',()=>{let a=review({},5,0);assert.equal(a.interval,1);a=review(a,5,0);assert.equal(a.interval,6);a=review(a,5,0);assert.ok(a.interval>6);assert.equal(review(a,1,0).reps,0)});
+test('streak is consecutive and accepts yesterday',()=>{assert.equal(streak(['2026-12-19','2026-12-20','2026-12-21'],new Date(2026,11,22,12)),3);assert.equal(streak(['2026-12-19'],new Date(2026,11,22,12)),0);assert.equal(dayKey(new Date(2026,11,22,12)),'2026-12-22')});
+test('quiz always includes exactly one answer, no duplicate prompt distractors',()=>{const p=[...starter.fr,{...starter.fr[0],meaning:'Sapaan'}];let opts=optionsFor(p[0],p,()=>.5);assert.equal(opts.length,4);assert.equal(new Set(opts).size,4);assert.ok(opts.includes(p[0].meaning));assert.ok(!opts.includes('Sapaan'))});
+test('normalization supports Unicode and dictionary searches romanization',()=>{assert.equal(normal(' Hello! '),'hello');assert.ok(matches(starter.ja[0],'konnichiwa'));assert.ok(matches(starter.ar[0],'مرح'));assert.equal(shuffle([1,2,3],()=>.5).length,3)});

@@ -1,0 +1,5 @@
+node_modules/
+.codex/
+review-candidates.json
+__pycache__/
+*.log
