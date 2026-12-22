@@ -31,6 +31,6 @@ else
 fi
 apk="$out/DarfinLingo-$version.apk"
 "$tools/apksigner" sign --ks "$key" --ks-key-alias "$alias" --ks-pass "pass:$storepass" --key-pass "pass:$keypass" --out "$apk" "$out/aligned.apk"
-"$tools/apksigner" verify --verbose "$apk"
+"$tools/apksigner" verify --verbose --print-certs "$apk"
 "$tools/aapt" dump badging "$apk" | grep -E '^package:|^application-label:|^launchable-activity:'
 sha256sum "$apk"
