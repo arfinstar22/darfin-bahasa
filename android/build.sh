@@ -6,6 +6,7 @@ sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 tools="$sdk/build-tools/35.0.0"
 android="$sdk/platforms/android-35/android.jar"
 out=android/build
+version=4.3.0
 src=android/src/main
 mkdir -p "$out"/{classes,dex,assets,res/drawable-nodpi}
 cp -R "$src/res/." "$out/res/"
@@ -18,11 +19,18 @@ jar cf "$out/code.jar" -C "$out/classes" .
 "$tools/d8" --lib "$android" --min-api 26 --output "$out/dex" "$out/code.jar"
 zip -q -j "$out/base.apk" "$out/dex/"*.dex
 "$tools/zipalign" -f 4 "$out/base.apk" "$out/aligned.apk"
-key="$out/preview.keystore"
-if [ ! -f "$key" ]; then
- keytool -genkeypair -keystore "$key" -alias preview -storepass android -keypass android -dname "CN=DarfinLingo Preview" -keyalg RSA -keysize 2048 -validity 3650
+if [ -n "${DARFIN_KEYSTORE:-}" ]; then
+ : "${DARFIN_KEYSTORE_PASSWORD:?Set DARFIN_KEYSTORE_PASSWORD}"
+ : "${DARFIN_KEY_ALIAS:?Set DARFIN_KEY_ALIAS}"
+ key="$DARFIN_KEYSTORE"; alias="$DARFIN_KEY_ALIAS"; storepass="$DARFIN_KEYSTORE_PASSWORD"; keypass="${DARFIN_KEY_PASSWORD:-$DARFIN_KEYSTORE_PASSWORD}"
+else
+ key="$out/preview.keystore"; alias=preview; storepass=android; keypass=android
+ if [ ! -f "$key" ]; then
+  keytool -genkeypair -keystore "$key" -alias preview -storepass android -keypass android -dname "CN=DarfinLingo Preview" -keyalg RSA -keysize 2048 -validity 3650
+ fi
 fi
-"$tools/apksigner" sign --ks "$key" --ks-key-alias preview --ks-pass pass:android --out "$out/DarfinLingo-4.2.0.apk" "$out/aligned.apk"
-"$tools/apksigner" verify --verbose "$out/DarfinLingo-4.2.0.apk"
-"$tools/aapt" dump badging "$out/DarfinLingo-4.2.0.apk" | grep -E '^package:|^application-label:|^launchable-activity:'
-sha256sum "$out/DarfinLingo-4.2.0.apk"
+apk="$out/DarfinLingo-$version.apk"
+"$tools/apksigner" sign --ks "$key" --ks-key-alias "$alias" --ks-pass "pass:$storepass" --key-pass "pass:$keypass" --out "$apk" "$out/aligned.apk"
+"$tools/apksigner" verify --verbose "$apk"
+"$tools/aapt" dump badging "$apk" | grep -E '^package:|^application-label:|^launchable-activity:'
+sha256sum "$apk"

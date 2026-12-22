@@ -23,12 +23,24 @@ jobs:
           if [ ! -f "$ANDROID_HOME/build-tools/35.0.0/aapt2" ] || [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           fi
-      - name: Build and verify preview APK
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/darfinlingo.jks"
+            echo "DARFIN_KEYSTORE=$RUNNER_TEMP/darfinlingo.jks" >> "$GITHUB_ENV"
+          fi
+      - name: Build and verify APK
+        env:
+          DARFIN_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          DARFIN_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          DARFIN_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: bash android/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: DarfinLingo-4.2.0-Android
-          path: android/build/DarfinLingo-4.2.0.apk
+          name: DarfinLingo-4.3.0-Android
+          path: android/build/DarfinLingo-4.3.0.apk
           if-no-files-found: error
           retention-days: 30
       - name: Check native UI on Android 15

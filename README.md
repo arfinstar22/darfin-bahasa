@@ -1,4 +1,4 @@
-# DarfinLingo 4.2 · Wowo
+# DarfinLingo 4.3 · Wowo
 
 [Live app](https://darfin-bahasa.pages.dev/) · Indonesian-first language learning with 31 languages, 10,611 entries and curated regional references, including 300 Wakatobi entries.
 
@@ -12,6 +12,6 @@
 
 Run `npm test`, `npm run build`, and `npm run dev`. Cloudflare Pages serves the `public` directory. Existing browser storage keys are preserved.
 
-Android builds use `bash android/build.sh` with JDK 17 and Android SDK 35. CI verifies the signed preview APK. Use an owner-managed signing key for future public distribution.
+Android builds use `bash android/build.sh` with JDK 17 and Android SDK 35. CI signs with the owner-managed key from GitHub Secrets and verifies the APK. Forks without those secrets use a temporary preview key.
 
 [Data attribution](docs/DATA.md) · [Android](docs/ANDROID.md) · [Interface](docs/DESIGN.md)

@@ -26,7 +26,7 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 sleep 10
-adb install android/build/DarfinLingo-4.2.0.apk
+adb install android/build/DarfinLingo-4.3.0.apk
 adb shell am start -W -n id.darfin.lingo/.MainActivity
 sleep 5
 python3 - <<'PY'

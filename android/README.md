@@ -6,6 +6,6 @@ Build using JDK 17, Android SDK platform 35, build tools 35.0.0, and Node 22:
 
     bash android/build.sh
 
-The APK is written to android/build/DarfinLingo-4.2.0.apk. The preview signing key is temporary and therefore different builds may require uninstalling the existing preview. Uninstalling deletes Android-local learning progress. Production distribution needs an owner-controlled permanent key.
+The APK is written to android/build/DarfinLingo-4.3.0.apk. CI signs with the owner-managed key from the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` repository secrets. Without that key (for example on a fork) the build falls back to a temporary preview key, so different preview builds may require uninstalling the existing app. Uninstalling deletes Android-local learning progress.
 
 CI tests installation, navigation, question feedback and compact screens on Android 15. Test playback on physical devices, display sizes, internet interruptions and large text before release.
