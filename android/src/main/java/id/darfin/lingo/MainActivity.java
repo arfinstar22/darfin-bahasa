@@ -20,11 +20,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public final class MainActivity extends Activity {
-    static final int PAPER=0xfff6f8f4, WHITE=0xffffffff, INK=0xff18372d, MUTED=0xff546c61,
-        GREEN=0xff14533e, MINT=0xffe2f3e7, LIME=0xffd9ee91, LINE=0xffdbe6dc, RED=0xffa33333;
+    static final int PAPER=0xfff5f7f2, WHITE=0xffffffff, INK=0xff17352b, MUTED=0xff5c7167,
+        GREEN=0xff135a43, MINT=0xffe3f2e8, LIME=0xffd9ef9d, LINE=0xffdce5dc, RED=0xffa33333,
+        AMBER=0xfff9edcf, AMBER_INK=0xff79551b, BLUE=0xffe6eef9, BLUE_INK=0xff3c5f91;
     final Handler handler=new Handler(Looper.getMainLooper());
     SharedPreferences prefs;
-    LinearLayout root, page, links;
+    LinearLayout root, page, links, header;
+    TextView languageLabel;
+    View navDivider;
+    boolean entering=true;
     ScrollView scroll;
     JSONArray courses;
     JSONObject language;
@@ -33,6 +37,7 @@ public final class MainActivity extends Activity {
     int step, score, combo, token;
     String screen="home", kind="", selected=null, query="", dialect="", origin="learn";
     boolean heard, ready, expert, foreground, savedFilter;
+    Voice cachedVoice; String cachedVoiceLang="";
     TextToSpeech tts;
     MediaPlayer player;
     Button playerButton;
@@ -45,25 +50,71 @@ public final class MainActivity extends Activity {
     void add(LinearLayout parent,View child,int top){LinearLayout.LayoutParams l=size(-1,-2);l.topMargin=dp(top);parent.addView(child,l);}
     void flex(LinearLayout parent,View child,int gap){LinearLayout.LayoutParams l=size(0,-2);l.weight=1;l.leftMargin=dp(gap);parent.addView(child,l);}
     GradientDrawable box(int color,int radius){GradientDrawable x=new GradientDrawable();x.setColor(color);x.setCornerRadius(dp(radius));if(color==WHITE)x.setStroke(dp(1),LINE);return x;}
-    LinearLayout panel(int bg){LinearLayout c=column();c.setPadding(dp(18),dp(17),dp(18),dp(17));c.setBackground(box(bg,20));add(page,c,14);return c;}
+    GradientDrawable heroGradient(){GradientDrawable x=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff0e4d3c,0xff24775a});x.setCornerRadius(dp(24));return x;}
+    LinearLayout panel(int bg){LinearLayout c=column();c.setPadding(dp(16),dp(16),dp(16),dp(16));c.setBackground(box(bg,20));add(page,c,12);return c;}
     TextView text(String value,int sp,int color,boolean bold){TextView t=new TextView(this);t.setText(value);t.setTextSize(sp);t.setTextColor(color);t.setTypeface(Typeface.create(bold?"sans-serif-medium":"sans-serif",Typeface.NORMAL));t.setLineSpacing(dp(2),1);t.setIncludeFontPadding(false);return t;}
-    void title(String label){add(page,text(label,27,INK,true),10);}
+    TextView strong(String value,int sp,int color){TextView t=text(value,sp,color,true);t.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));return t;}
+    void title(String label){add(page,strong(label,27,INK),10);}
     void hint(String label){add(page,text(label,14,MUTED,false),6);}
-    Button button(String label,int bg,Runnable action){
-        Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextSize(15);b.setTextColor(bg==GREEN?WHITE:INK);b.setMinHeight(dp(50));b.setMinimumHeight(dp(50));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(13),dp(11),dp(13),dp(11));b.setGravity(Gravity.CENTER);b.setStateListAnimator(null);
-        b.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33238258),box(bg,14),null));
-        b.setOnClickListener(v->action.run());return b;
+    boolean motion(){return ValueAnimator.areAnimatorsEnabled();}
+    ImageView icon(String glyph,int color,int dim){ImageView i=new ImageView(this);i.setImageDrawable(new UiIcon(glyph,color,dp(dim)));i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);i.setScaleType(ImageView.ScaleType.CENTER);return i;}
+    LinearLayout iconBadge(String glyph,int bg,int color,int dim){LinearLayout a=row();a.setGravity(Gravity.CENTER);a.setBackground(box(bg,12));a.addView(icon(glyph,color,dim),size(-1,-1));return a;}
+    void touch(View view,Runnable action,int color){
+        view.setClickable(true);view.setFocusable(true);view.setOnClickListener(v->action.run());
+        view.setForeground(new RippleDrawable(android.content.res.ColorStateList.valueOf(color),null,box(WHITE,14)));
+        view.setOnTouchListener((v,e)->{if(motion()&&v.isEnabled()){int a=e.getActionMasked();if(a==MotionEvent.ACTION_DOWN)v.animate().scaleX(.975f).scaleY(.975f).setDuration(85).start(); else if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_CANCEL)v.animate().scaleX(1).scaleY(1).setDuration(160).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}return false;});
+    }
+    Button button(String label,int bg,Runnable action){return button(label,bg,"",action);}
+    Button button(String label,int bg,String glyph,Runnable action){
+        Button b=new Button(this);int fg=bg==GREEN?WHITE:INK;b.setText(label);b.setAllCaps(false);b.setTextSize(14);b.setTextColor(fg);b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(14),dp(11),dp(14),dp(11));b.setGravity(Gravity.CENTER);b.setStateListAnimator(null);
+        b.setBackground(box(bg,14));
+        if(!glyph.isEmpty()){b.setCompoundDrawablesRelativeWithIntrinsicBounds(new UiIcon(glyph,fg,dp(18)),null,null,null);b.setCompoundDrawablePadding(dp(8));}
+        touch(b,action,bg==GREEN?0x30ffffff:0x24238258);return b;
     }
     void action(LinearLayout parent,String label,int color,Runnable click){add(parent,button(label,color,click),10);}
+    void action(LinearLayout parent,String label,int color,String glyph,Runnable click){add(parent,button(label,color,glyph,click),10);}
+    void reveal(View v,int index){if(!motion())return;v.setAlpha(0);v.setTranslationY(dp(9));v.animate().alpha(1).translationY(0).setStartDelay(Math.min(index,4)*32L).setDuration(230).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}
+    void section(String heading,String sub){add(page,strong(heading,19,INK),22);if(!sub.isEmpty())hint(sub);}
+    LinearLayout tile(String glyph,String heading,String detail,int tint,int fg,Runnable click){
+        LinearLayout v=column();v.setPadding(dp(14),dp(13),dp(14),dp(14));v.setBackground(box(WHITE,18));
+        LinearLayout badge=iconBadge(glyph,tint,fg,21);v.addView(badge,size(40,40));
+        add(v,strong(heading,15,INK),12);add(v,text(detail,12,MUTED,false),4);
+        touch(v,click,0x20238258);return v;
+    }
+    void pair(LinearLayout parent,View a,View b){
+        if(getResources().getConfiguration().fontScale>1.25f||getResources().getConfiguration().screenWidthDp<335){add(parent,a,10);add(parent,b,10);return;}
+        LinearLayout r=row();r.setGravity(Gravity.TOP);LinearLayout.LayoutParams first=new LinearLayout.LayoutParams(0,-1,1),second=new LinearLayout.LayoutParams(0,-1,1);second.leftMargin=dp(10);r.addView(a,first);r.addView(b,second);add(parent,r,10);
+    }
+    LinearLayout listCard(String glyph,String heading,String detail,int tint,int fg,Runnable click){
+        LinearLayout l=row();l.setPadding(dp(13),dp(12),dp(13),dp(12));l.setBackground(box(WHITE,16));l.addView(iconBadge(glyph,tint,fg,21),size(43,43));
+        LinearLayout copy=column();add(copy,text(heading,15,INK,true),0);if(!detail.isEmpty())add(copy,text(detail,12,MUTED,false),4);flex(l,copy,12);l.addView(icon("chevron",MUTED,18),size(24,24));touch(l,click,0x22238258);return l;
+    }
+    ProgressBar progress(int total,int value){ProgressBar b=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);b.setMax(Math.max(total,1));b.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff46a676));b.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xffe0e9df));b.setMinimumHeight(dp(7));if(motion()&&value>0)b.post(()->b.setProgress(value,true));else b.setProgress(value);return b;}
+    int learned(){int n=0;for(JSONObject c:all())if(prefs.getBoolean("know."+id(c),false))n++;return n;}
+    int missed(){int n=0;for(JSONObject c:all())if(prefs.getBoolean("miss."+id(c),false))n++;return n;}
+    int dueCount(){int n=0;for(JSONObject c:all())if(due(c))n++;return n;}
+    int audioCount(){Voice v=voice();int n=0;for(JSONObject c:all())if(recorded(c)||v!=null)n++;return n;}
+    String progressText(int done,int total){return done+" dari "+total+" kata dipelajari";}
+
     ImageView frog(int width){return frog(width,"idle");}
     ImageView frog(int width,String mood){
         ImageView f=new ImageView(this);int res=R.drawable.wowo;
         switch(mood){case "happy":res=R.drawable.wowo_happy;break;case "sad":res=R.drawable.wowo_sad;break;case "combo":res=R.drawable.wowo_combo;break;case "listen":res=R.drawable.wowo_listen;break;case "think":res=R.drawable.wowo_think;break;case "finish":res=R.drawable.wowo_finish;break;}
         f.setImageResource(res);f.setAdjustViewBounds(true);f.setMaxWidth(dp(width));f.setContentDescription("Wowo");
-        if(!mood.equals("idle")&&ValueAnimator.areAnimatorsEnabled())f.post(()->{
-            if(!f.isAttachedToWindow())return;
-            AnimatorSet anim=new AnimatorSet();float hop=mood.equals("sad")?dp(3):-dp(12);
-            anim.playTogether(ObjectAnimator.ofFloat(f,"translationY",0,hop,0),ObjectAnimator.ofFloat(f,"scaleX",1,mood.equals("sad")?.95f:1.06f,1),ObjectAnimator.ofFloat(f,"scaleY",1,mood.equals("sad")?.95f:1.06f,1),ObjectAnimator.ofFloat(f,"rotation",0,mood.equals("sad")?-8:5,0));anim.setDuration(630);anim.start();
+        if(motion())f.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+          AnimatorSet one; ObjectAnimator idle;
+          public void onViewAttachedToWindow(View v){
+            float hop=mood.equals("sad")?dp(3):-dp(mood.equals("finish")?13:7);
+            if(!mood.equals("idle")){
+                one=new AnimatorSet();
+                one.playTogether(ObjectAnimator.ofFloat(f,"translationY",0,hop,0),ObjectAnimator.ofFloat(f,"scaleX",1,mood.equals("sad")?.96f:1.06f,1),ObjectAnimator.ofFloat(f,"scaleY",1,mood.equals("sad")?.96f:1.06f,1),ObjectAnimator.ofFloat(f,"rotation",0,mood.equals("sad")?-7:4,0));
+                one.setInterpolator(new android.view.animation.DecelerateInterpolator());one.setDuration(580);one.start();
+            }
+            if(width>=90&&(mood.equals("idle")||mood.equals("happy")||mood.equals("finish"))){
+              idle=ObjectAnimator.ofFloat(f,"translationY",0,-dp(5),0);idle.setStartDelay(680);idle.setDuration(2300);idle.setRepeatCount(2);idle.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());idle.start();
+            }
+          }
+          public void onViewDetachedFromWindow(View v){if(one!=null)one.cancel();if(idle!=null)idle.cancel();f.setTranslationY(0);}
         });
         return f;
     }
@@ -83,11 +134,16 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);prefs=getSharedPreferences("darfinlingo",MODE_PRIVATE);expert=prefs.getBoolean("expert",true);
         root=column();root.setBackgroundColor(PAPER);root.setFitsSystemWindows(true);setContentView(root);
-        LinearLayout top=row();top.setPadding(dp(18),dp(10),dp(18),dp(8));top.addView(frog(40),size(40,40));flex(top,text("DarfinLingo",21,INK,true),8);
-        Button select=button("Bahasa",MINT,()->{if(language!=null)go("catalog");});top.addView(select);root.addView(top,size(-1,-2));
-        scroll=new ScrollView(this);scroll.setFillViewport(false);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));page=column();scroll.addView(page,new ScrollView.LayoutParams(-1,-2));
-        links=row();links.setBackgroundColor(WHITE);links.setPadding(dp(6),dp(6),dp(6),dp(6));root.addView(links,size(-1,-2));
-        scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{int pad=Math.max(dp(17),(r-l-dp(660))/2);if(page.getPaddingLeft()!=pad)page.setPadding(pad,dp(6),pad,dp(30));});
+        getWindow().setStatusBarColor(PAPER);getWindow().setNavigationBarColor(WHITE);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        header=row();header.setPadding(dp(18),dp(9),dp(16),dp(9));
+        header.addView(frog(32),size(36,36));TextView brand=strong("DarfinLingo",20,INK);brand.setSingleLine();brand.setEllipsize(TextUtils.TruncateAt.END);flex(header,brand,8);
+        LinearLayout select=row();select.setPadding(dp(9),dp(9),dp(9),dp(9));select.setBackground(box(MINT,14));select.addView(icon("globe",GREEN,17),size(20,20));languageLabel=text("Bahasa",12,GREEN,true);languageLabel.setSingleLine();languageLabel.setEllipsize(TextUtils.TruncateAt.END);languageLabel.setMaxWidth(dp(76));LinearLayout.LayoutParams langParams=size(-2,-2);langParams.leftMargin=dp(4);select.addView(languageLabel,langParams);select.addView(icon("down",GREEN,14),size(17,20));select.setContentDescription("Ganti bahasa");touch(select,()->{if(language!=null)go("catalog");},0x223e7d54);header.addView(select,size(-2,-2));
+        LinearLayout info=iconBadge("info",PAPER,MUTED,21);info.setContentDescription("Sumber dan privasi");touch(info,()->{if(language!=null)go("credits");},0x22238258);LinearLayout.LayoutParams ip=size(44,44);ip.leftMargin=dp(3);header.addView(info,ip);root.addView(header,size(-1,-2));
+        scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);scroll.setClipToPadding(false);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));page=column();page.setClipChildren(false);scroll.addView(page,new ScrollView.LayoutParams(-1,-2));
+        navDivider=new View(this);navDivider.setBackgroundColor(LINE);root.addView(navDivider,new LinearLayout.LayoutParams(-1,dp(1)));
+        links=row();links.setBackgroundColor(WHITE);links.setPadding(dp(6),dp(6),dp(6),dp(7));links.setGravity(Gravity.CENTER);root.addView(links,size(-1,-2));
+        scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{int pad=Math.max(dp(16),(r-l-dp(660))/2);if(page.getPaddingLeft()!=pad)page.setPadding(pad,dp(4),pad,dp(24));});
         title("Membuka materi…");
         tts=new TextToSpeech(this,status->{ready=status==TextToSpeech.SUCCESS;});
         new Thread(()->{
@@ -102,45 +158,61 @@ public final class MainActivity extends Activity {
         if(screen.equals("quiz")&&step<round.size()){new AlertDialog.Builder(this).setTitle("Akhiri latihan?").setMessage("XP yang kamu peroleh tetap tersimpan.").setNegativeButton("Lanjutkan",null).setPositiveButton("Akhiri sesi",(d,w)->navigate(target)).show();return;}
         navigate(target);
     }
-    void navigate(String target){stopAudio();screen=target;query="";savedFilter=false;hideKeyboard();render();}
+    void navigate(String target){stopAudio();entering=!screen.equals(target)||target.equals("quiz");screen=target;query="";savedFilter=false;hideKeyboard();render();}
     void hideKeyboard(){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);}
     @Override public void onBackPressed(){if(language==null||screen.equals("home"))super.onBackPressed();else go(screen.equals("quiz")?origin:"home");}
     @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);}
     void render(){
-        if(language==null)return;page.removeAllViews();links.removeAllViews();scroll.scrollTo(0,0);
-        links.setVisibility(screen.equals("quiz")?View.GONE:View.VISIBLE);
-        String[] labels={"Beranda","Belajar","Kamus","Audio"},dest={"home","learn","dict","audio"};
-        for(int i=0;i<labels.length;i++){final String route=dest[i];Button b=button(labels[i],screen.equals(route)?MINT:WHITE,()->go(route));b.setTextSize(12);b.setPadding(dp(2),dp(10),dp(2),dp(10));flex(links,b,i>0?3:0);}
+        if(language==null)return;page.animate().cancel();page.setAlpha(1);page.setTranslationY(0);page.removeAllViews();links.removeAllViews();scroll.scrollTo(0,0);
+        boolean quiz=screen.equals("quiz");links.setVisibility(quiz?View.GONE:View.VISIBLE);navDivider.setVisibility(quiz?View.GONE:View.VISIBLE);header.setVisibility(quiz?View.GONE:View.VISIBLE);
+        languageLabel.setText(name());
+        String[] labels={"Beranda","Belajar","Kamus","Audio"},dest={"home","learn","dict","audio"},glyphs={"home","book","search","headphones"};
+        for(int i=0;i<labels.length;i++){
+            final String route=dest[i];boolean active=screen.equals(route);LinearLayout nav=column();nav.setPadding(dp(2),dp(3),dp(2),dp(4));nav.setGravity(Gravity.CENTER);nav.setContentDescription(labels[i]);nav.setSelected(active);
+            LinearLayout badge=iconBadge(glyphs[i],active?MINT:WHITE,active?GREEN:MUTED,23);badge.setBackground(box(active?MINT:WHITE,16));nav.addView(badge,size(56,32));
+            TextView label=text(labels[i],11,active?GREEN:MUTED,active);label.setGravity(Gravity.CENTER);label.setMaxLines(1);add(nav,label,4);touch(nav,()->{if(!screen.equals(route))go(route);},0x22238258);flex(links,nav,0);
+        }
         switch(screen){case "catalog":catalog();break;case "learn":learn();break;case "dict":dictionary(false);break;case "audio":dictionary(true);break;case "quiz":question();break;case "credits":credits();break;default:home();}
-        if(!screen.equals("quiz")){page.setAlpha(.4f);page.animate().alpha(1).setDuration(170).start();}
+        if(entering&&motion()){for(int i=0;i<Math.min(6,page.getChildCount());i++)reveal(page.getChildAt(i),i);}
+        entering=false;
+    }
+    LinearLayout stat(String glyph,String value,String label,int tint,int fg){
+        LinearLayout box=column();box.setPadding(dp(11),dp(12),dp(10),dp(11));box.setBackground(box(WHITE,16));
+        box.addView(iconBadge(glyph,tint,fg,18),size(30,30));add(box,strong(value,20,INK),8);add(box,text(label,11,MUTED,false),4);return box;
     }
     void home(){
-        LinearLayout hero=panel(GREEN),line=row(),copy=column();
-        add(copy,text("BELAJAR BERSAMA WOWO",11,LIME,true),0);add(copy,text(name(),28,WHITE,true),7);add(copy,text(language.optString("native"),15,0xffdcece5,false),6);
-        flex(line,copy,0);line.addView(frog(100,"happy"),size(100,100));add(hero,line,0);
-        action(hero,"Mulai belajar",LIME,()->go("learn"));
-        LinearLayout stats=panel(WHITE);add(stats,text(xp()+" XP   ·   "+prefs.getInt("sessions",0)+" sesi selesai",18,INK,true),0);
-        int learned=0,failed=0;for(JSONObject c:all()){if(prefs.getBoolean("know."+id(c),false))learned++;if(prefs.getBoolean("miss."+id(c),false))failed++;}
-        add(stats,text(learned+" dari "+all().size()+" entri dipelajari",14,MUTED,false),7);
-        if(failed>0)action(stats,"Ulangi "+failed+" yang salah",MINT,()->start("retry",""));
-        int due=0;for(JSONObject c:all())if(due(c))due++;
-        if(due>0)action(stats,"Ulangi "+due+" kata terjadwal",MINT,()->start("review",""));
-        action(page,"Pilih dari "+courses.length()+" bahasa",WHITE,()->go("catalog"));
-        action(page,"Sumber & privasi",WHITE,()->go("credits"));
+        add(page,strong("Halo, pembelajar!",25,INK),8);hint("Ayo lanjutkan perjalanan bahasamu.");
+        int done=learned(),total=all().size();
+        LinearLayout hero=panel(GREEN),line=row(),copy=column();hero.setBackground(heroGradient());hero.setClipChildren(false);hero.setPadding(dp(17),dp(16),dp(17),dp(16));
+        TextView eyebrow=text("KELAS AKTIF",10,LIME,true);eyebrow.setLetterSpacing(.09f);add(copy,eyebrow,0);add(copy,strong(name(),28,WHITE),7);add(copy,text(language.optString("native"),14,0xffe0f0e5,false),5);
+        flex(line,copy,0);int frogSize=getResources().getConfiguration().screenWidthDp<350?88:108;line.addView(frog(frogSize,"happy"),size(frogSize,frogSize));add(hero,line,0);
+        action(hero,"Mulai belajar",LIME,"arrow",()->go("learn"));
+        LinearLayout stats=row();stats.setGravity(Gravity.TOP);flex(stats,stat("bolt",String.valueOf(xp()),"Total XP",AMBER,AMBER_INK),0);flex(stats,stat("trophy",String.valueOf(prefs.getInt("sessions",0)),"Sesi selesai",MINT,GREEN),8);flex(stats,stat("target",String.valueOf(done),"Dipelajari",BLUE,BLUE_INK),8);add(page,stats,12);
+        LinearLayout prog=panel(WHITE),head=row();flex(head,strong("Progres kelas",16,INK),0);head.addView(text((total==0?0:100*done/total)+"%",14,GREEN,true));add(prog,head,0);add(prog,progress(total,done),12);add(prog,text(progressText(done,total),12,MUTED,false),8);
+        section("Latihan cepat","Pilih cara belajar yang kamu suka.");
+        pair(page,tile("bolt",expert?"Kuis Expert":"Kuis Mahir","8 soal pilihan ganda",AMBER,AMBER_INK,()->start("quiz","")),tile("headphones","Listening",audioCount()+" kata bersuara",MINT,GREEN,()->go("audio")));
+        pair(page,tile("keyboard","Ketik arti","Ingat tanpa bantuan",BLUE,BLUE_INK,()->start("type","")),tile("repeat","Ulangi kata",(missed()+dueCount()>0?"Ada kata untuk diulang":"Perkuat ingatan"),MINT,GREEN,()->{if(missed()>0)start("retry","");else if(dueCount()>0)start("review","");else go("learn");}));
+        add(page,listCard("globe","Jelajahi "+courses.length()+" bahasa","Dunia dan Nusantara",MINT,GREEN,()->go("catalog")),18);
     }
+
     EditText search(String placeholder,Runnable update){
-        EditText e=new EditText(this);e.setSingleLine(true);e.setHint(placeholder);e.setTextColor(INK);e.setHintTextColor(MUTED);e.setTextSize(16);e.setBackground(box(WHITE,14));e.setPadding(dp(15),dp(15),dp(15),dp(15));e.setText(query);e.setSelection(query.length());
+        EditText e=new EditText(this);e.setSingleLine(true);e.setHint(placeholder);e.setTextColor(INK);e.setHintTextColor(MUTED);e.setTextSize(16);e.setBackground(box(WHITE,14));e.setPadding(dp(14),dp(13),dp(14),dp(13));e.setCompoundDrawablesRelativeWithIntrinsicBounds(new UiIcon("search",MUTED,dp(20)),null,null,null);e.setCompoundDrawablePadding(dp(10));e.setText(query);e.setSelection(query.length());
         e.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){}public void onTextChanged(CharSequence s,int a,int b,int c){query=s.toString().trim().toLowerCase(Locale.ROOT);update.run();}});add(page,e,14);return e;
     }
     boolean contains(String s){return s.toLowerCase(Locale.ROOT).contains(query);}
     void catalog(){
-        title("Pilih bahasa");LinearLayout list=column();Runnable refresh=()->{
+        title("Pilih bahasa");hint(courses.length()+" bahasa untuk dijelajahi");LinearLayout list=column();Runnable refresh=()->{
             list.removeAllViews();for(int i=0;i<courses.length();i++){JSONObject c=courses.optJSONObject(i);
                 if(!contains(c.optString("name")+" "+c.optString("native")))continue;
-                Button b=button(c.optString("name")+"   ·   "+c.optJSONArray("items").length()+" entri",c==language?MINT:WHITE,()->{language=c;dialect="";prefs.edit().putString("language",id(c)).apply();go("learn");});b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);add(list,b,8);
+                boolean active=c==language;LinearLayout line=row();line.setPadding(dp(13),dp(12),dp(13),dp(12));line.setBackground(box(active?MINT:WHITE,17));
+                TextView glyph=strong(c.optString("glyph",c.optString("id").toUpperCase(Locale.ROOT)),18,active?GREEN:BLUE_INK);glyph.setGravity(Gravity.CENTER);glyph.setBackground(box(active?WHITE:BLUE,12));line.addView(glyph,size(46,46));
+                LinearLayout copy=column();add(copy,strong(c.optString("name"),16,INK),0);add(copy,text(c.optString("native")+"  ·  "+c.optJSONArray("items").length()+" entri",12,MUTED,false),4);flex(line,copy,12);
+                line.addView(icon(active?"check":"chevron",active?GREEN:MUTED,20),size(24,24));
+                touch(line,()->{language=c;dialect="";prefs.edit().putString("language",id(c)).apply();go("learn");},0x22238258);add(list,line,8);
             }if(list.getChildCount()==0)add(list,text("Bahasa tidak ditemukan.",15,MUTED,false),16);
         };search("Cari bahasa",refresh);add(page,list,4);refresh.run();
     }
+
     void varieties(){
         Set<String> values=new LinkedHashSet<>();JSONArray arr=language.optJSONArray("items");for(int i=0;i<arr.length();i++){String v=arr.optJSONObject(i).optString("variety");if(!v.isEmpty())values.add(v);}
         if(values.size()<2)return;
@@ -148,42 +220,65 @@ public final class MainActivity extends Activity {
         action(page,dialect.isEmpty()?"Semua ragam  ▾":dialect+"  ▾",MINT,()->new AlertDialog.Builder(this).setTitle("Ragam sumber").setItems(list.toArray(new String[0]),(d,i)->{dialect=i==0?"":list.get(i);render();}).show());
     }
     void learn(){
-        title("Belajar "+name());varieties();
-        LinearLayout options=panel(WHITE);add(options,text("Kesulitan kuis",17,INK,true),0);
-        LinearLayout r=row();for(boolean value:new boolean[]{false,true})flex(r,button(value?"Expert":"Mahir",value==expert?GREEN:MINT,()->{expert=value;prefs.edit().putBoolean("expert",expert).apply();render();}),value?8:0);add(options,r,12);
-        add(options,text(expert?"Enam pilihan dengan makna berdekatan.":"Empat pilihan dalam tema yang serupa.",14,MUTED,false),10);
-        action(options,"Mulai kuis",GREEN,()->start("quiz",""));action(options,"Latihan mendengar",MINT,()->go("audio"));action(options,"Ketik terjemahan",MINT,()->start("type",""));
-        add(page,text("Pilih topik",20,INK,true),22);Map<String,Integer> map=new LinkedHashMap<>();
-        for(JSONObject c:all()){String t=topic(c);map.put(t,map.containsKey(t)?map.get(t)+1:1);}
-        for(String key:map.keySet()){Button b=button(key+"   ·   "+map.get(key),WHITE,()->start("quiz",key));b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);add(page,b,8);}
+        title("Belajar "+name());hint("Kuasai kosakata satu topik setiap hari.");varieties();
+        int done=learned(),total=all().size();
+        LinearLayout lesson=panel(GREEN);lesson.setBackground(heroGradient());LinearLayout line=row(),copy=column();
+        add(copy,text("PROGRES BELAJAR",10,LIME,true),0);add(copy,strong((total==0?0:100*done/total)+"% selesai",25,WHITE),6);add(copy,text(done+" / "+total+" kata",13,0xffdef0e3,false),5);flex(line,copy,0);line.addView(frog(85,"happy"),size(85,85));add(lesson,line,0);add(lesson,progress(total,done),8);
+        LinearLayout options=panel(WHITE);add(options,strong("Tingkat kesulitan",16,INK),0);
+        LinearLayout r=row();for(boolean value:new boolean[]{false,true})flex(r,button(value?"Expert":"Mahir",value==expert?GREEN:MINT,value?"bolt":"target",()->{entering=false;expert=value;prefs.edit().putBoolean("expert",expert).apply();render();}),value?8:0);add(options,r,12);
+        add(options,text(expert?"Enam pilihan dengan makna berdekatan.":"Empat pilihan dalam tema yang serupa.",12,MUTED,false),8);
+        action(options,"Mulai kuis",GREEN,"arrow",()->start("quiz",""));
+        section("Mode latihan","Berlatih mendengar dan mengingat.");
+        pair(page,tile("headphones","Listening",audioCount()+" entri bersuara",MINT,GREEN,()->go("audio")),tile("keyboard","Ketik terjemahan","Tulis arti dalam bahasa Indonesia",BLUE,BLUE_INK,()->start("type","")));
+        if(missed()>0)add(page,listCard("repeat","Tinjau kesalahan",missed()+" kata perlu latihan lagi",AMBER,AMBER_INK,()->start("retry","")),11);
+        if(dueCount()>0)add(page,listCard("clock","Ulangi kata terjadwal",dueCount()+" kata siap diulang",MINT,GREEN,()->start("review","")),11);
+        section("Topik belajar","Pilih materi sesuai kebutuhanmu.");Map<String,Integer> map=new LinkedHashMap<>();Map<String,Integer> known=new LinkedHashMap<>();
+        for(JSONObject c:all()){String t=topic(c);map.put(t,map.containsKey(t)?map.get(t)+1:1);if(prefs.getBoolean("know."+id(c),false))known.put(t,known.containsKey(t)?known.get(t)+1:1);}
+        for(String key:map.keySet()){int n=known.containsKey(key)?known.get(key):0;add(page,listCard("book",key,n+" / "+map.get(key)+" kata",MINT,GREEN,()->start("quiz",key)),8);}
     }
-    String topic(JSONObject c){return c.optString("category",c.optString("source").equals("nusax")?"Kalimat dalam konteks":"Ungkapan dasar");}
+
+    String topic(JSONObject c){return c.optString("category",c.optString("topic",c.optString("source").equals("nusax")?"Kalimat dalam konteks":"Ungkapan dasar"));}
     boolean recorded(JSONObject c){return c.has("audio");}
     boolean playable(JSONObject c){return recorded(c)||voice()!=null;}
     boolean due(JSONObject c){return prefs.contains("due."+id(c))&&prefs.getLong("due."+id(c),Long.MAX_VALUE)<=System.currentTimeMillis();}
     String audioSource(JSONObject c){JSONObject a=c.optJSONObject("audio");if(a!=null)return a.optString("kind").equals("generated")?"Suara AI · "+a.optString("model")+" · "+a.optString("license"):a.optString("speaker")+" · "+a.optString("accent","Wikimedia Commons")+" · "+a.optString("license");return "Suara sintetis perangkat";}
     Voice voice(){
         if(!ready||!language.optString("group").equals("Dunia"))return null;
+        if(cachedVoiceLang.equals(id(language)))return cachedVoice;
         Locale want=Locale.forLanguageTag(language.optString("locale"));Set<Voice> voices=tts.getVoices();if(voices==null)return null;
-        Voice best=null;for(Voice v:voices){Locale l=v.getLocale();if(l.getLanguage().equals(want.getLanguage())&&(want.getCountry().isEmpty()||want.getCountry().equals(l.getCountry()))&&(best==null||v.getQuality()>best.getQuality()))best=v;}return best;
+        Voice best=null;for(Voice v:voices){Locale l=v.getLocale();if(l.getLanguage().equals(want.getLanguage())&&(want.getCountry().isEmpty()||want.getCountry().equals(l.getCountry()))&&(best==null||v.getQuality()>best.getQuality()))best=v;}cachedVoice=best;cachedVoiceLang=id(language);return best;
     }
     void dictionary(boolean audio){
         title((audio?"Audio · ":"Kamus · ")+name());varieties();
-        int count=0;for(JSONObject c:all())if(playable(c))count++;
+        int count=audioCount();
         if(audio){
-            hint(count+" entri dengan audio. Audio daring memerlukan internet.");
-            if(count>0)action(page,"Mulai listening",GREEN,()->start("listen",""));
-            else{hint("Belum tersedia suara yang sesuai. Lanjutkan belajar kosakata.");action(page,"Belajar kosakata",MINT,()->go("learn"));return;}
+            LinearLayout card=panel(GREEN);card.setBackground(heroGradient());LinearLayout line=row();LinearLayout copy=column();add(copy,strong("Latihan listening",21,WHITE),0);add(copy,text(count+" dari "+all().size()+" entri dengan audio",13,0xffd9eee2,false),8);flex(line,copy,0);line.addView(frog(83,"listen"),size(83,83));add(card,line,0);
+            if(count>0){action(card,"Mulai listening",LIME,"headphones",()->start("listen",""));hint("Audio daring memerlukan internet.");}
+            else{add(card,text("Belum ada suara yang sesuai untuk bahasa ini.",13,WHITE,false),10);action(card,"Belajar kosakata",LIME,"book",()->go("learn"));return;}
+        }else{
+            hint("Cari arti, dengarkan, atau simpan kata favorit.");
         }
+
         LinearLayout list=column();
         Runnable refresh=()->{list.removeAllViews();ArrayList<JSONObject> items=new ArrayList<>();for(JSONObject c:all())if((!audio||playable(c))&&(!savedFilter||prefs.getBoolean("saved."+id(c),false))&&contains(term(c)+" "+meaning(c)+" "+c.optString("roman")))items.add(c);
             if(audio)Collections.sort(items,(a,b)->Boolean.compare(recorded(b),recorded(a)));
             if(items.isEmpty())add(list,text("Tidak ada hasil.",15,MUTED,false),12);else append(list,items,0);};
-        if(!audio)action(page,savedFilter?"Tersimpan · tampilkan semua":"Lihat kata tersimpan",MINT,()->{savedFilter=!savedFilter;render();});search("Cari kata atau arti",refresh);add(page,list,0);refresh.run();
+        if(!audio)action(page,savedFilter?"Tersimpan · tampilkan semua":"Kata tersimpan",MINT,"bookmark",()->{savedFilter=!savedFilter;render();});search("Cari kata atau arti",refresh);add(page,list,0);refresh.run();
     }
     void append(LinearLayout list,ArrayList<JSONObject> items,int start){
         int end=Math.min(start+24,items.size());
-        for(int i=start;i<end;i++){JSONObject c=items.get(i);Button b=button(term(c)+"\n"+meaning(c)+(playable(c)?"   ·   Audio":"")+(prefs.getBoolean("saved."+id(c),false)?"  ★":""),WHITE,()->detail(c));b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);add(list,b,8);}
+        for(int i=start;i<end;i++){
+            JSONObject c=items.get(i);LinearLayout card=row();card.setPadding(dp(14),dp(12),dp(10),dp(12));card.setBackground(box(WHITE,16));
+            LinearLayout copy=column();add(copy,strong(term(c),18,INK),0);add(copy,text(meaning(c),13,MUTED,false),5);
+            if(prefs.getBoolean("saved."+id(c),false))add(copy,text("Tersimpan",11,GREEN,true),4);
+            flex(card,copy,0);touch(copy,()->detail(c),0x22238258);
+            if(playable(c)){
+                LinearLayout play=iconBadge("sound",MINT,GREEN,22);play.setContentDescription("Dengarkan "+term(c));touch(play,()->play(c,!recorded(c),false,null),0x333e7d54);
+                LinearLayout.LayoutParams lp=size(48,48);lp.leftMargin=dp(8);card.addView(play,lp);
+            }
+            LinearLayout details=iconBadge("chevron",WHITE,MUTED,20);details.setContentDescription("Detail "+term(c));touch(details,()->detail(c),0x22238258);card.addView(details,size(44,48));add(list,card,8);
+        }
+
         if(end<items.size()){Button more=button("Tampilkan lagi",MINT,()->{list.removeViewAt(list.getChildCount()-1);append(list,items,end);});add(list,more,12);}
     }
     void detail(JSONObject c){
@@ -243,23 +338,22 @@ public final class MainActivity extends Activity {
     }
     void question(){
         if(step>=round.size()){
-            LinearLayout card=panel(GREEN);ImageView image=frog(120,score==round.size()?"finish":"happy");card.addView(image,size(112,112));add(card,text("Latihan selesai",26,WHITE,true),10);
-            add(card,text(score+" dari "+round.size()+" benar  ·  +"+score*(expert?15:10)+" XP",16,LIME,true),10);
-            action(card,"Kembali ke kelas",LIME,()->go("learn"));
+            LinearLayout card=panel(GREEN);card.setBackground(heroGradient());card.setGravity(Gravity.CENTER_HORIZONTAL);ImageView image=frog(120,score==round.size()?"finish":"happy");card.addView(image,size(120,120));TextView finish=strong("Latihan selesai!",26,WHITE);finish.setGravity(Gravity.CENTER);add(card,finish,10);
+            TextView summary=text(score+" dari "+round.size()+" benar  ·  +"+score*(expert?15:10)+" XP",16,LIME,true);summary.setGravity(Gravity.CENTER);add(card,summary,10);
+            action(card,"Kembali ke kelas",LIME,"arrow",()->go("learn"));
             if(score<round.size())action(page,"Tinjau kesalahan",WHITE,()->{origin="learn";start("retry","");origin="learn";});return;
         }
         JSONObject c=round.get(step);boolean listening=kind.equals("listen");boolean typing=kind.equals("type");
-        LinearLayout head=row();flex(head,text((step+1)+" / "+round.size()+"   ·   "+(expert?"Expert":"Mahir")+"   ·   "+combo+" beruntun",14,MUTED,true),0);
-        head.addView(button("Keluar",WHITE,()->go(origin)));add(page,head,0);
-        ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(round.size());bar.setProgress(step+(selected==null?0:1));add(page,bar,10);
+        LinearLayout head=row();LinearLayout close=iconBadge("close",WHITE,MUTED,21);close.setContentDescription("Keluar");touch(close,()->go(origin),0x22238258);head.addView(close,size(48,48));LinearLayout track=column();LinearLayout meta=row();flex(meta,text(kind.equals("listen")?"Listening":kind.equals("type")?"Ketik terjemahan":(expert?"Kuis Expert":"Kuis Mahir"),13,INK,true),0);meta.addView(text((step+1)+" / "+round.size(),12,MUTED,true));add(track,meta,0);add(track,progress(round.size(),step+(selected==null?0:1)),6);flex(head,track,12);add(page,head,6);
+        LinearLayout status=row();status.addView(icon("bolt",AMBER_INK,18),size(22,22));flex(status,text(score*(expert?15:10)+" XP",13,AMBER_INK,true),4);status.addView(icon("trophy",GREEN,17),size(22,22));status.addView(text(combo+" beruntun",12,GREEN,true));add(page,status,10);
         LinearLayout task=panel(WHITE);
-        if(listening){LinearLayout listenRow=row();listenRow.addView(frog(64,"listen"),size(64,64));flex(listenRow,text("Dengarkan audio",18,INK,true),9);add(task,listenRow,0);add(task,text(audioSource(c),12,MUTED,false),6);
+        if(listening){LinearLayout listenRow=row();listenRow.addView(frog(64,"listen"),size(64,64));flex(listenRow,text("Dengarkan audio",18,INK,true),9);add(task,listenRow,0);add(task,text(audioSource(c),11,MUTED,false),9);
             Runnable unlock=()->{heard=true;for(int j=0;j<choices.getChildCount();j++){choices.getChildAt(j).setEnabled(selected==null);choices.getChildAt(j).setAlpha(1f);}};
-            playerButton=button("Putar suara",GREEN,()->play(c,!recorded(c),false,unlock));add(task,playerButton,10);
-            action(task,"Putar pelan",MINT,()->play(c,!recorded(c),true,unlock));
+            playerButton=button("Putar suara",GREEN,"sound",()->play(c,!recorded(c),false,unlock));add(task,playerButton,10);
+            action(task,"Putar pelan",MINT,"clock",()->play(c,!recorded(c),true,unlock));
         }else{add(task,text(topic(c),13,MUTED,true),0);LinearLayout q=row();q.addView(frog(56,selected==null?"think":correct(c,selected)?"happy":"sad"),size(56,56));flex(q,text(term(c),term(c).length()>38?20:27,INK,true),10);add(task,q,8);
             if(!c.optString("variety").isEmpty())add(task,text(c.optString("variety"),13,MUTED,false),6);
-            if(playable(c))action(task,"Dengarkan",MINT,()->play(c,!recorded(c),false,null));
+            if(playable(c))action(task,"Dengarkan",MINT,"sound",()->play(c,!recorded(c),false,null));
         }
         choices=column();add(page,choices,5);int n=0;
         if(typing){
@@ -267,20 +361,21 @@ public final class MainActivity extends Activity {
           if(selected==null)action(choices,"Periksa jawaban",GREEN,()->{String value=typed.getText().toString().trim();if(!value.isEmpty()){hideKeyboard();answer(value);}});
         }else for(String item:answers){
             boolean chosen=item.equals(selected),correct=selected!=null&&item.equals(meaning(c));
-            Button b=button((char)('A'+n++)+"    "+item,correct?MINT:chosen?0xfffbe4e0:WHITE,()->answer(item));b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-            if(selected!=null)b.setEnabled(false);else if(listening&&!heard){b.setEnabled(false);b.setAlpha(.58f);}add(choices,b,8);
+            String letter=String.valueOf((char)('A'+n++));LinearLayout b=row();int tint=correct?MINT:chosen?0xfffbe4e0:WHITE;int fg=correct?GREEN:chosen?RED:INK;b.setBackground(box(tint,15));b.setPadding(dp(11),dp(10),dp(12),dp(10));b.setMinimumHeight(dp(52));
+            TextView tag=strong(letter,14,fg);tag.setGravity(Gravity.CENTER);tag.setBackground(box(correct||chosen?WHITE:PAPER,9));b.addView(tag,size(32,32));TextView answerText=text(item,15,fg,true);flex(b,answerText,10);if(correct||chosen)b.addView(icon(correct?"check":"close",fg,20),size(24,24));
+            b.setContentDescription(letter+" "+item);touch(b,()->answer(item),0x22238258);if(selected!=null)b.setEnabled(false);else if(listening&&!heard){b.setEnabled(false);b.setAlpha(.55f);}add(choices,b,7);
         }
-        if(selected!=null){boolean good=correct(c,selected);LinearLayout result=panel(good?MINT:WHITE),feedbackRow=row();feedbackRow.addView(frog(76,good?(combo>=3?"combo":"happy"):"sad"),size(76,76));flex(feedbackRow,text(good?(combo>=3?"Kombo "+combo+"!":"Tepat sekali!"):"Belum tepat. Coba lagi!",17,good?GREEN:RED,true),12);add(result,feedbackRow,0);
+        if(selected!=null){boolean good=correct(c,selected);LinearLayout result=panel(good?MINT:0xfff9e5e1),feedbackRow=row();feedbackRow.addView(frog(76,good?(combo>=3?"combo":"happy"):"sad"),size(76,76));flex(feedbackRow,text(good?(combo>=3?"Kombo "+combo+"!":"Tepat sekali!"):"Belum tepat. Coba lagi!",17,good?GREEN:RED,true),12);add(result,feedbackRow,0);
             add(result,text(term(c)+"  ·  "+meaning(c),16,INK,true),6);add(result,text(source(c),12,MUTED,false),5);
             if(kind.equals("listen"))add(result,text(audioSource(c),13,MUTED,false),7);
-            action(result,"Lanjut",GREEN,()->{stopAudio();step++;if(step<round.size())prepare();else prefs.edit().putInt("sessions",prefs.getInt("sessions",0)+1).apply();render();});
-            scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
+            action(result,"Lanjut",GREEN,"arrow",()->{stopAudio();step++;if(step<round.size())prepare();else prefs.edit().putInt("sessions",prefs.getInt("sessions",0)+1).apply();entering=true;render();});if(motion())reveal(result,0);
+            scroll.post(()->{if(motion())scroll.smoothScrollTo(0,page.getHeight());else scroll.fullScroll(View.FOCUS_DOWN);});
         }else if(listening)action(page,"Lewati soal",WHITE,()->answer(""));
     }
     String normalize(String s){return java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).replaceAll("[\\p{P}\\s]+"," ").trim();}
     boolean correct(JSONObject c,String value){if(!kind.equals("type"))return meaning(c).equals(value);String typed=normalize(value);if(typed.isEmpty())return false;for(String part:meaning(c).split("\\s+atau\\s+|\\s*/\\s*"))if(normalize(part).equals(typed))return true;return false;}
     void answer(String value){
-        if(selected!=null)return;stopAudio();selected=value;JSONObject c=round.get(step);boolean ok=correct(c,value);
+        if(selected!=null)return;stopAudio();selected=value;root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);JSONObject c=round.get(step);boolean ok=correct(c,value);
         SharedPreferences.Editor change=prefs.edit().putBoolean("miss."+id(c),!ok).putLong("due."+id(c),System.currentTimeMillis()+(ok?86400000L:0L));
         if(ok){score++;combo++;change.putBoolean("know."+id(c),true).putInt("xp",xp()+(expert?15:10));}else combo=0;
         change.apply();render();

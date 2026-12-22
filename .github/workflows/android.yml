@@ -27,16 +27,16 @@ jobs:
         run: bash android/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: DarfinLingo-4.1.0-Android
-          path: android/build/DarfinLingo-4.1.0.apk
+          name: DarfinLingo-4.2.0-Android
+          path: android/build/DarfinLingo-4.2.0.apk
           if-no-files-found: error
           retention-days: 30
       - name: Check native UI on Android 15
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/wowo-ui'
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
         timeout-minutes: 8
         run: bash android/tools/smoke.sh
       - uses: actions/upload-artifact@v4
-        if: always() && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/wowo-ui')
+        if: always() && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main')
         with:
           name: Android-screens
           path: android/build/*.png

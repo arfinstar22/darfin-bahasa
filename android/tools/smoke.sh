@@ -26,29 +26,63 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 sleep 10
-adb install android/build/DarfinLingo-4.1.0.apk
+adb install android/build/DarfinLingo-4.2.0.apk
 adb shell am start -W -n id.darfin.lingo/.MainActivity
 sleep 5
 python3 - <<'PY'
-import re,subprocess as sp,xml.etree.ElementTree as et,time
+import json,re,subprocess as sp,xml.etree.ElementTree as et,time
 def tap(bounds):
  x,y,u,v=map(int,re.findall(r'\d+',bounds))
  sp.run(['adb','shell','input','tap',str((x+u)//2),str((y+v)//2)],check=True)
-def screen(name,label=None,attempt=0):
+def state(name,label=None,attempt=0):
  time.sleep(1)
  sp.run(['adb','shell','uiautomator','dump','/sdcard/dfl.xml'],check=True)
  xml=sp.check_output(['adb','exec-out','cat','/sdcard/dfl.xml'])
- labels={n.get('text'):n.get('bounds') for n in et.fromstring(xml).iter('node') if n.get('text')}
- print(name,list(labels)[:20])
- with open('android/build/'+name+'.png','wb') as f:sp.run(['adb','exec-out','screencap','-p'],stdout=f,check=True)
- if attempt<4 and ((label and label not in labels) or (not label and 'Keluar' not in labels)):
-  if 'Wait' in labels and any("isn't responding" in key and "DarfinLingo" not in key for key in labels):
-   tap(labels['Wait'])
+ nodes=list(et.fromstring(xml).iter('node'))
+ labels={}
+ for n in nodes:
+  for key in ['text','content-desc']:
+   value=n.get(key)
+   if value and (value not in labels or n.get('clickable')=='true'):labels[value]=n.get('bounds')
+ print(name,list(labels)[:32],flush=True)
+ if label and label not in labels and attempt<5:
+  if 'Wait' in labels and any("isn't responding" in key and "DarfinLingo" not in key for key in labels):tap(labels['Wait'])
   time.sleep(3)
-  return screen(name,label,attempt+1)
- if label:tap(labels[label])
+  return state(name,label,attempt+1)
+ if label: assert label in labels,(name,label,labels)
+ with open('android/build/'+name+'.png','wb') as f:sp.run(['adb','exec-out','screencap','-p'],stdout=f,check=True)
  return labels
-screen('home','Mulai belajar')
-screen('course','Mulai kuis')
-assert any(k.startswith('A ') for k in screen('quiz'))
+home=state('home','Mulai belajar')
+assert all(k in home for k in ['Beranda','Belajar','Kamus','Audio'])
+tap(home['Mulai belajar'])
+course=state('course','Mulai kuis');tap(course['Mulai kuis'])
+quiz=state('quiz','Keluar')
+words=json.load(open('android/build/assets/lessons.json'))[0]['items']
+correct=None
+for word in words:
+ if word['term'] in quiz:
+  options=[key for key in quiz if re.match(r'^[A-F] ',key)]
+  correct=next((key for key in options if key[2:]==word['meaning']),None)
+  if correct:break
+assert any(k.startswith('A ') for k in quiz)
+tap(quiz[correct or next(k for k in quiz if k.startswith('A '))])
+feedback=state('feedback','Lanjut')
+assert any(k in feedback for k in ['Tepat sekali!','Belum tepat. Coba lagi!'])
+tap(feedback['Lanjut'])
+q=state('quiz-next','Keluar');tap(q['Keluar'])
+confirm=state('exit-confirm','Akhiri sesi');tap(confirm['Akhiri sesi'])
+course=state('course-return','Kamus');tap(course['Kamus'])
+dictionary=state('dictionary','Kata tersimpan');tap(dictionary['Audio'])
+audio=state('audio','Mulai listening');tap(audio['Beranda'])
+home=state('home-return','Ganti bahasa');tap(home['Ganti bahasa'])
+catalog=state('catalog','Pilih bahasa')
+# Smaller phone: logical 360dp wide, 640dp tall.
+sp.run(['adb','shell','wm','size','720x1280'],check=True)
+sp.run(['adb','shell','wm','density','320'],check=True)
+time.sleep(2)
+compact=state('compact','Beranda');tap(compact['Beranda'])
+compact=state('compact-home','Mulai belajar')
+assert all(k in compact for k in ['Beranda','Belajar','Kamus','Audio'])
+sp.run(['adb','shell','wm','size','reset'],check=True)
+sp.run(['adb','shell','wm','density','reset'],check=True)
 PY

@@ -1,4 +1,4 @@
-# DarfinLingo 4.1 · Wowo
+# DarfinLingo 4.2 · Wowo
 
 [Live app](https://darfin-bahasa.pages.dev/) · Indonesian-first language learning with 31 languages, 7,378 entries and curated regional references, including 300 Wakatobi entries.
 
