@@ -22,7 +22,7 @@ key="$out/preview.keystore"
 if [ ! -f "$key" ]; then
  keytool -genkeypair -keystore "$key" -alias preview -storepass android -keypass android -dname "CN=DarfinLingo Preview" -keyalg RSA -keysize 2048 -validity 3650
 fi
-"$tools/apksigner" sign --ks "$key" --ks-key-alias preview --ks-pass pass:android --out "$out/DarfinLingo-4.0.0.apk" "$out/aligned.apk"
-"$tools/apksigner" verify --verbose "$out/DarfinLingo-4.0.0.apk"
-"$tools/aapt" dump badging "$out/DarfinLingo-4.0.0.apk" | grep -E '^package:|^application-label:|^launchable-activity:'
-sha256sum "$out/DarfinLingo-4.0.0.apk"
+"$tools/apksigner" sign --ks "$key" --ks-key-alias preview --ks-pass pass:android --out "$out/DarfinLingo-4.1.0.apk" "$out/aligned.apk"
+"$tools/apksigner" verify --verbose "$out/DarfinLingo-4.1.0.apk"
+"$tools/aapt" dump badging "$out/DarfinLingo-4.1.0.apk" | grep -E '^package:|^application-label:|^launchable-activity:'
+sha256sum "$out/DarfinLingo-4.1.0.apk"

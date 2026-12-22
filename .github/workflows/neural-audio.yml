@@ -1,0 +1,38 @@
+name: Build DarfinLingo pronunciation
+on:
+  push:
+    branches: [wowo-audio]
+    paths: ['scripts/prepare-neural.py', 'scripts/prepare-neural.mjs', '.github/workflows/neural-audio.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/wowo-audio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'piper-tts>=1.3,<2' imageio-ffmpeg
+      - run: python -m pip install pyopenjtalk-plus || true
+      - run: OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -u scripts/prepare-neural.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pronunciation-assets
+          path: |
+            public/data/audio-neural.json
+            public/audio/neural/
+          retention-days: 7
+      - name: Commit generated audio to preview branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/data/audio-neural.json public/audio/neural
+          git commit -m 'data: add licensed neural pronunciation assets'
+          git push origin HEAD:wowo-audio

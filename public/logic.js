@@ -97,3 +97,15 @@ export function optionsFor(card,pool,random=Math.random,level='advanced'){
  return shuffle([card.meaning,...picks.slice(0,limit).map(c=>c.meaning)],random);
 }
 export const matches=(entry,query)=>[entry.term,entry.meaning,entry.roman||'',entry.variety||'',entry.category||''].some(v=>v.toLocaleLowerCase().includes(query.toLocaleLowerCase().trim()));
+
+// Typed questions use compact headwords or phrases, excluding uncertain research
+// alternatives and long sentence translations with multiple valid formulations.
+export function typedEligible(card){
+ const meaning=String(card.meaning||'');
+ return card.source!=='asjp'&&meaning.length<=30&&meaning.trim().split(/\s+/).length<=4&&!/[;|/()[\]]/.test(meaning);
+}
+export function typedCorrect(card,value){
+ const typed=normal(value);
+ if(!typed)return false;
+ return String(card.meaning||'').split(/\s+atau\s+|\s*\/\s*/i).some(v=>normal(v)===typed);
+}

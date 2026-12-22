@@ -78,7 +78,7 @@ html.confirmation-open body{overflow:hidden}
 
 /* DarfinLingo · four primary destinations, with class controls in context */
 .bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
-.lang-switch,.levels,.actions,.level-picker,.piko-row{display:flex;align-items:center;gap:10px}
+.lang-switch,.levels,.actions,.level-picker,.wowo-row{display:flex;align-items:center;gap:10px}
 .lang-switch{min-height:44px;min-width:0;background:var(--sub);border:1px solid var(--line);padding:8px 14px;font-size:.91rem;font-weight:700;color:var(--green)}
 .lang-switch span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 .lang-switch:hover{border-color:var(--accent)}
@@ -93,8 +93,8 @@ html.confirmation-open body{overflow:hidden}
 .quiz-start,.sound-panel{margin-bottom:20px}
 .quiz-start .actions,.sound-panel .actions{margin-top:16px}
 .sound-panel .frog{width:84px;height:84px;flex:none}
-.piko-row{gap:18px}
-.piko-row p{margin:4px 0 0;line-height:1.55;font-size:14px}
+.wowo-row{gap:18px}
+.wowo-row p{margin:4px 0 0;line-height:1.55;font-size:14px}
 .sound-panel details{border-top:1px solid var(--line);margin-top:18px;padding-top:15px}
 .sound-panel summary{cursor:pointer;font-weight:650;color:var(--green)}
 .session-wrap .choices{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
@@ -103,7 +103,7 @@ html.confirmation-open body{overflow:hidden}
 .session-wrap .question{min-height:0;padding:20px}
 .session-wrap .question h1{overflow-wrap:anywhere}
 .session-wrap .audio-status:empty{display:none}
-.audio-attribution,.dict-row>div,.piko-row>div{min-width:0;overflow-wrap:anywhere}
+.audio-attribution,.dict-row>div,.wowo-row>div{min-width:0;overflow-wrap:anywhere}
 @media(max-width:700px){
  .theme-btn{display:none}
  .topbar{gap:8px;padding-inline:12px}
@@ -114,7 +114,7 @@ html.confirmation-open body{overflow:hidden}
  .levels button{flex:1;white-space:nowrap;padding-inline:10px}
  .hero-copy .actions{margin-right:-90px}
  .hero-copy .actions .btn{font-size:14px;padding:11px 14px}
- .piko-row{align-items:flex-start;gap:12px}
+ .wowo-row{align-items:flex-start;gap:12px}
  .sound-panel .frog{width:60px;height:60px}
  .actions>.btn{flex:auto;min-height:46px}
  .session-wrap .question{padding:14px}
@@ -131,3 +131,32 @@ html.confirmation-open body{overflow:hidden}
  .mobile-brand{font-size:14px}
  .mobile-brand img{width:28px;height:28px}
 }
+
+/* Wowo's expressive poses and motion are tied to real lesson events. */
+.wowo-row{display:flex;align-items:center;gap:18px}
+.wowo-row>.frog{width:96px;height:auto;flex:none}
+.wowo-row h2{margin:0 0 6px}
+.wowo-prompt{display:flex;align-items:center;justify-content:center;gap:14px}
+.wowo-prompt h1{margin:9px 0;max-width:calc(100% - 94px)}
+.wowo-prompt .prompt-frog{width:76px;height:73px;object-fit:contain;flex:none}
+.frog.wowo-happy{animation:wowo-hop .65s cubic-bezier(.2,.7,.4,1) both}
+.frog.wowo-combo{animation:wowo-super .73s ease both}
+.frog.wowo-sad{animation:wowo-nod .72s ease both}
+.frog.wowo-finish{animation:wowo-super .8s ease both,wowo-float 2.8s ease-in-out .85s infinite}
+.frog.wowo-think{animation:wowo-float 3.4s ease-in-out infinite}
+.frog.wowo-listen{animation:wowo-float 3s ease-in-out infinite}
+.frog.wowo-listen.wowo-playing{animation:wowo-listening .65s ease-in-out infinite}
+@keyframes wowo-hop{0%{transform:translateY(8px) scale(.9,1.04)}36%{transform:translateY(-18px) scale(1.08,.94)}66%{transform:translateY(2px) scale(.93,1.08)}100%{transform:translateY(0) scale(1)}}
+@keyframes wowo-super{0%{transform:scale(.8) rotate(-8deg)}35%{transform:translateY(-22px) rotate(8deg) scale(1.13)}75%{transform:rotate(-4deg) scale(.98)}100%{transform:none}}
+@keyframes wowo-nod{0%,100%{transform:none}30%{transform:rotate(-8deg) translateY(5px)}65%{transform:rotate(4deg) translateY(2px)}}
+@keyframes wowo-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes wowo-listening{0%,100%{transform:scale(1)}50%{transform:scale(1.06) rotate(-3deg)}}
+.typed-answer{display:grid;gap:10px;margin-top:12px}
+.typed-answer input{width:100%;padding:15px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;font-size:1rem}
+.typed-answer label{font-weight:700}.typed-answer button{justify-self:end}
+.module-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.session-wrap .feedback .frog{min-width:68px;max-width:90px;height:auto}
+.session-wrap .feedback small{display:block;margin-top:4px}
+.sound-panel .wowo-row p{margin:0}
+@media(max-width:640px){.wowo-row>.frog{width:64px}.wowo-prompt .prompt-frog{width:58px;height:56px}.wowo-prompt h1{max-width:calc(100% - 72px)}.module-actions{grid-column:1/-1;justify-content:stretch}.module-actions .btn{flex:1}.session-wrap .feedback .frog{min-width:54px;max-width:60px}}
+@media(prefers-reduced-motion:reduce){.frog.wowo-happy,.frog.wowo-combo,.frog.wowo-sad,.frog.wowo-finish,.frog.wowo-think,.frog.wowo-listen{animation:none!important}}
