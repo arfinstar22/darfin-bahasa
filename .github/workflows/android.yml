@@ -31,3 +31,13 @@ jobs:
           path: android/build/DarfinLingo-4.0.0.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Check native UI on Android 15
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/darfinlingo-android'
+        timeout-minutes: 8
+        run: bash android/tools/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/darfinlingo-android')
+        with:
+          name: Android-screens
+          path: android/build/*.png
+          retention-days: 5
