@@ -13,7 +13,7 @@ cp public/icon-512.png "$out/res/drawable-nodpi/launcher.png"
 node android/tools/catalog.mjs
 "$tools/aapt2" compile --dir "$out/res" -o "$out/resources.zip"
 "$tools/aapt2" link --manifest "$src/AndroidManifest.xml" -I "$android" --java "$out/gen" -A "$out/assets" -o "$out/base.apk" "$out/resources.zip"
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$android" -d "$out/classes" $(find "$src/java" "$out/gen" -name '*.java')
+javac -encoding UTF-8 --release 8 -classpath "$android" -d "$out/classes" $(find "$src/java" "$out/gen" -name '*.java')
 jar cf "$out/code.jar" -C "$out/classes" .
 "$tools/d8" --lib "$android" --min-api 26 --output "$out/dex" "$out/code.jar"
 zip -q -j "$out/base.apk" "$out/dex/"*.dex
