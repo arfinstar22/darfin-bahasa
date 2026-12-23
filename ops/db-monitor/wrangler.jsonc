@@ -1,0 +1,13 @@
+{
+  "name": "darfinlingo-db-monitor",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-23",
+  "triggers": {
+    "crons": [
+      "17 */8 * * *"
+    ]
+  },
+  "observability": {
+    "enabled": true
+  }
+}
