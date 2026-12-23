@@ -42,6 +42,12 @@ def screen(wanted):
                     labels[value] = node
         if wanted in labels:
             return root, labels
+        # The test emulator's Pixel Launcher can stall during startup. Recover only
+        # from the launcher ANR, never from an ANR in DarfinLingo itself.
+        if "Wait" in labels and any("Pixel Launcher" in key and "responding" in key for key in labels):
+            tap(labels["Wait"])
+            time.sleep(3)
+            start()
     raise AssertionError(f"Expected {wanted!r}; got {list(labels)}")
 
 
