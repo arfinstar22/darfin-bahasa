@@ -6,7 +6,7 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#f5f6f1",
-  "theme_color": "#153e35",
+  "theme_color": "#f5f6f1",
   "icons": [
     {
       "src": "./icon.svg",
@@ -40,5 +40,6 @@
     }
   ],
   "id": "./",
-  "description": "Belajar bahasa dunia dan Nusantara bersama Wowo"
+  "description": "Belajar bahasa dunia dan Nusantara bersama Wowo",
+  "orientation": "any"
 }

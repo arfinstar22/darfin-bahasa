@@ -20,6 +20,6 @@ Android builds use `bash android/build.sh` with JDK 17 and Android SDK 35. CI si
 
 Tombol Download APK di Beranda mengikuti rilis stabil terbaru di GitHub. Mulai dari 4.4, APK juga memeriksa rilis terbaru dan menyediakan unduhan di dalam aplikasi dengan progres, pembatalan, verifikasi SHA-256 serta tanda tangan, dan konfirmasi pemasangan Android. Workflow main membangun dan merilis setiap perubahan aplikasi yang lolos validasi. Gunakan APK resmi bertanda tangan tetap dari GitHub Releases.
 
-## iOS native (gratis)
-
-SwiftUI iOS 17+; lihat [petunjuk iOS](ios/README.md). Build IPA ARM64 unsigned, ZIP proyek Xcode, dan simulator diterbitkan melalui GitHub Actions sebagai pre-release terpisah. Pemasangan pribadi menggunakan Personal Team Apple gratis membutuhkan Xcode dan signing ulang 7 hari.
+## iPhone dan iPad (PWA)
+Pasang dari Safari: tombol Install iOS menampilkan petunjuk singkat; pilih Bagikan → Tambahkan ke Layar Utama, aktifkan Buka sebagai App Web jika tersedia, lalu Tambah. Ikon Wowo dan mode standalone digunakan tanpa akun developer atau file IPA. Materi dan audio tetap menggunakan koneksi internet.
+Kode SwiftUI di folder ios dipertahankan untuk pengembangan mendatang, tetapi IPA unsigned tidak lagi dipublikasikan sebagai opsi instalasi.

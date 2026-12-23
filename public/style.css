@@ -250,3 +250,27 @@ html{scroll-behavior:smooth}
 [data-theme="dark"] .ios-download{background:#eef4f0!important;color:#192321!important;border-color:#eef4f0!important}
 @media(max-width:520px){.platform-downloads{grid-template-columns:1fr;gap:9px}.platform-card{grid-template-columns:42px minmax(0,1fr) auto;gap:9px;padding:12px}.platform-card .apk-button{grid-column:3;width:auto;padding:9px 11px;min-height:44px;font-size:12px;flex-basis:auto}.platform-card .apk-button svg{width:17px}.platform-card .apk-copy h2{font-size:14px}.platform-card .apk-copy p{font-size:11px}}
 @media(max-width:355px){.platform-card{grid-template-columns:42px minmax(0,1fr)}.platform-card .apk-button{grid-column:1/-1;width:100%}}
+
+/* iPhone Home Screen installation: an accessible glass sheet, not an IPA download. */
+.pwa-install-dialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 40px - env(safe-area-inset-bottom,0px));overflow:auto;padding:26px;border:1px solid rgba(255,255,255,.85);border-radius:30px;background:rgba(250,252,248,.95);color:var(--ink);box-shadow:0 26px 90px #0b201f45;backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%);overscroll-behavior:contain}
+.pwa-install-dialog[open]{animation:pwa-sheet-in .38s cubic-bezier(.18,.85,.24,1) both}.pwa-install-dialog::backdrop{background:#132a2675;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:confirmation-fade .22s ease-out}
+.pwa-install-handle{display:none;width:38px;height:5px;background:#91a49a70;border-radius:10px;margin:0 auto 15px}
+.pwa-install-close{position:absolute;right:15px;top:15px;border:0;width:40px;height:40px;display:grid;place-items:center;background:#78908618;border-radius:50%;color:var(--muted)}
+.pwa-install-head{display:flex;align-items:center;gap:15px;padding-right:20px;margin-bottom:20px}
+.pwa-install-head img{width:72px;height:72px;flex:none;object-fit:contain;border-radius:18px;box-shadow:0 7px 20px #153e3530}
+.pwa-install-head h2{font-size:25px;font-weight:800;letter-spacing:-.85px}
+.pwa-install-head p{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.4}
+.pwa-desktop-note{font-size:13px;color:var(--muted);background:var(--sub);padding:11px;border-radius:12px;margin-bottom:14px}.pwa-desktop-note[hidden]{display:none}
+.pwa-install-steps{margin:0 0 20px;padding:0;list-style:none;border:1px solid var(--line);border-radius:18px;background:#ffffff62;display:grid}
+.pwa-install-steps li{display:flex;align-items:center;gap:13px;padding:15px 13px}.pwa-install-steps li+li{border-top:1px solid var(--line)}
+.pwa-step-icon{width:43px;height:43px;display:grid;place-items:center;background:var(--sub);border-radius:14px;color:var(--accent);flex:none}
+.pwa-install-steps strong{font-size:14px;display:block;line-height:1.35}.pwa-install-steps small{font-size:12px;display:block;line-height:1.4;margin-top:3px}
+.pwa-done{width:100%;min-height:48px;border-radius:15px;font-size:15px}
+html.pwa-dialog-open{overflow:hidden}
+[data-theme=dark] .pwa-install-dialog{background:rgba(27,43,37,.96);border-color:#acc5b52c;box-shadow:0 26px 90px #0008}
+[data-theme=dark] .pwa-install-steps{background:#ffffff08}
+[data-installed] .platform-downloads,[data-installed] .sidebar .apk-sidebar{display:none}
+[data-installed] .topbar,[data-installed] .bottom-nav{background:color-mix(in srgb,var(--surface) 89%,transparent);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%)}
+@media(max-width:540px){.pwa-install-dialog{margin:auto auto max(10px,env(safe-area-inset-bottom,0px));padding:16px 20px 20px;width:calc(100% - 20px);max-height:calc(100dvh - 22px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border-radius:28px}.pwa-install-handle{display:block}.pwa-install-close{top:17px;right:13px}.pwa-install-head img{width:62px;height:62px}.pwa-install-head h2{font-size:23px}.pwa-install-head{gap:12px;margin-bottom:16px}}
+@keyframes pwa-sheet-in{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.pwa-install-dialog[open],.pwa-install-dialog::backdrop{animation:none}}

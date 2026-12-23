@@ -1,138 +1,36 @@
-name: DarfinLingo iOS
+name: Retire unsigned iOS IPA
 on:
   push:
     branches: [main]
-    paths: ['ios/**', 'public/data/**', 'public/logic.js', 'public/icon-512.png', 'android/tools/catalog.mjs', 'android/src/main/res/drawable-nodpi/**', '.github/workflows/ios.yml']
+    paths: ['.github/workflows/ios.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: darfinlingo-ios
   cancel-in-progress: true
 jobs:
-  source:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Prepare complete Xcode project
-        run: |
-          python3 -m pip install --disable-pip-version-check Pillow
-          bash ios/tools/prepare.sh
-          mkdir -p "$RUNNER_TEMP/DarfinLingo-iOS"
-          cp -R ios/DarfinLingo.xcodeproj ios/Sources ios/Generated ios/README.md "$RUNNER_TEMP/DarfinLingo-iOS/"
-          (cd "$RUNNER_TEMP" && zip -q -r DarfinLingo-iOS-Xcode.zip DarfinLingo-iOS)
-      - name: Publish source for personal signing (not a compiled IPA)
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          if gh release view ios-latest >/dev/null 2>&1; then
-            # Keep a previously verified IPA and its matching source together.
-            if gh release view ios-latest --json assets --jq '.assets[].name' | grep -Fxq DarfinLingo-iOS-unsigned.ipa; then
-              echo "Retaining the last successfully compiled release until native validation passes."
-            else
-              gh release upload ios-latest "$RUNNER_TEMP/DarfinLingo-iOS-Xcode.zip" --clobber
-            fi
-          else
-            gh release create ios-latest "$RUNNER_TEMP/DarfinLingo-iOS-Xcode.zip" --target "$GITHUB_SHA" --title "DarfinLingo iOS · Xcode source" --notes "Proyek native SwiftUI untuk Personal Team gratis. Build IPA masih menunggu kompilasi macOS; proyek sumber tersedia, belum tersertifikasi hasil build." --prerelease --latest=false
-          fi
-  native:
-    needs: source
-    runs-on: macos-15-intel
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Prepare native catalog and assets
-        run: |
-          xcodebuild -version
-          bash ios/tools/prepare.sh
-          swiftc ios/Sources/Models.swift ios/tools/catalog-test.swift -o "$RUNNER_TEMP/catalog-test"
-          "$RUNNER_TEMP/catalog-test" ios/Generated/lessons.json
-      - name: Build native iPhone ARM64 unsigned
-        run: |
-          version=$(node -p "require('./package.json').version")
-          xcodebuild -project ios/DarfinLingo.xcodeproj -scheme DarfinLingo -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/build/device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" ARCHS=arm64 build
-          app=ios/build/device/Build/Products/Release-iphoneos/DarfinLingo.app
-          test -f "$app/DarfinLingo"
-          xcrun vtool -show-build "$app/DarfinLingo" | tee "$RUNNER_TEMP/ios-platform.txt"
-          grep -E 'platform IOS$|platform[[:space:]]+IOS[[:space:]]*$' "$RUNNER_TEMP/ios-platform.txt"
-          test "$(lipo -archs "$app/DarfinLingo")" = arm64
-          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist"
-          mkdir -p ios/build/release/Payload
-          cp -R "$app" ios/build/release/Payload/
-          (cd ios/build/release && zip -q -r DarfinLingo-iOS-unsigned.ipa Payload && rm -rf Payload)
-      - name: Build and smoke test iOS Simulator
-        run: |
-          version=$(node -p "require('./package.json').version")
-          xcodebuild -project ios/DarfinLingo.xcodeproj -scheme DarfinLingo -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build/sim CODE_SIGNING_ALLOWED=NO MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
-          app=ios/build/sim/Build/Products/Debug-iphonesimulator/DarfinLingo.app
-          codesign --force --sign - "$app"
-          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in reversed(sorted(d)) if "iOS" in k for x in d[k] if x.get("isAvailable") and x["name"].startswith("iPhone")))') 
-          xcrun simctl boot "$device" || true
-          xcrun simctl bootstatus "$device" -b
-          xcrun simctl install "$device" "$app"
-          xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100 || true
-          xcrun simctl launch "$device" id.darfin.lingo.ios
-          sleep 5
-          xcrun simctl io "$device" screenshot ios/build/release/DarfinLingo-iOS-Preview.png
-          xcrun simctl ui "$device" appearance dark
-          sleep 2
-          xcrun simctl io "$device" screenshot ios/build/release/DarfinLingo-iOS-Dark.png
-          # The simulator app is separate from the actual iPhone binary.
-          ditto -c -k --keepParent "$app" ios/build/release/DarfinLingo-iOS-Simulator.zip
-          xcrun simctl shutdown "$device"
-      - name: Package Xcode project for free Personal Team signing
-        run: |
-          mkdir -p "$RUNNER_TEMP/DarfinLingo-iOS"
-          cp -R ios/DarfinLingo.xcodeproj ios/Sources ios/Generated ios/README.md "$RUNNER_TEMP/DarfinLingo-iOS/"
-          ditto -c -k --keepParent "$RUNNER_TEMP/DarfinLingo-iOS" ios/build/release/DarfinLingo-iOS-Xcode.zip
-          (cd ios/build/release && shasum -a 256 DarfinLingo-iOS-unsigned.ipa DarfinLingo-iOS-Xcode.zip DarfinLingo-iOS-Simulator.zip > SHA256SUMS.txt)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: DarfinLingo-iOS
-          path: ios/build/release/
-          retention-days: 30
-          if-no-files-found: error
-
-  release:
-    if: github.ref == 'refs/heads/main'
-    needs: native
+  retire-ipa:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: write
+    if: github.ref == 'refs/heads/main'
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: DarfinLingo-iOS
-          path: dist
-      - name: Publish unsigned iOS preview separately from Android
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - name: Remove only the deprecated IPA from the iOS preview release
         run: |
-          tag="ios-latest"
-          notes="Build native iOS dari commit $GITHUB_SHA (run $GITHUB_RUN_NUMBER). IPA ARM64 belum ditandatangani Apple. Gunakan Xcode project + Personal Team gratis untuk pemasangan pribadi. Profil gratis berlaku 7 hari. Rilis pra-rilis iOS ini tidak menggantikan latest APK Android."
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" dist/* --clobber
-            gh release edit "$tag" --title "DarfinLingo iOS · native preview $GITHUB_RUN_NUMBER" --notes "$notes" --prerelease --latest=false
-          else
-            gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "DarfinLingo iOS · native preview $GITHUB_RUN_NUMBER" --notes "$notes" --prerelease --latest=false
+          set -euo pipefail
+          if ! gh release view ios-latest --json assets > "$RUNNER_TEMP/ios-release.json"; then
+            echo "No ios-latest release available; no file removed."
+            exit 1
+          fi
+          if jq -e '.assets | any(.name == "DarfinLingo-iOS-unsigned.ipa")' "$RUNNER_TEMP/ios-release.json" >/dev/null; then
+            gh release delete-asset ios-latest DarfinLingo-iOS-unsigned.ipa --yes
+          fi
+          gh release edit ios-latest --title "DarfinLingo · archived SwiftUI preview" --notes "Archived native development preview; the unsigned IPA has been retired. Install DarfinLingo on iPhone or iPad as a PWA from https://darfin-bahasa.pages.dev/. Source and simulator archives are retained for future development; they are not iPhone installers." --prerelease --latest=false
+          gh release view ios-latest --json assets --jq '.assets[].name' | tee "$RUNNER_TEMP/remaining.txt"
+          if grep -Fxq DarfinLingo-iOS-unsigned.ipa "$RUNNER_TEMP/remaining.txt"; then
+            echo "The unsigned IPA still exists" >&2
+            exit 1
           fi
