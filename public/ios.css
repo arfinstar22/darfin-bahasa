@@ -1,0 +1,17 @@
+.ios-page{min-height:100svh;background:radial-gradient(ellipse at 0 10%,#d7f3e5 0,transparent 45%),radial-gradient(ellipse at 100% 0,#e6efbd 0,transparent 40%),#f5f7f3;color:#18362d}
+.ios-top{max-width:940px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:20px 24px;gap:12px}
+.ios-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#173e30;font-size:20px;font-weight:800;letter-spacing:-.5px}
+.ios-back{font-size:13px;text-decoration:none;padding:10px 13px;border-radius:30px;background:#ffffff9c;white-space:nowrap}
+.ios-guide{max-width:900px;margin:auto;padding:14px 24px 40px;display:grid;gap:18px}
+.ios-hero{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:15px;padding:26px;border-radius:30px;background:linear-gradient(145deg,#12533f,#0f332a);color:#fff;overflow:hidden}
+.ios-platform-label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#d8f093;margin-bottom:14px}
+.ios-hero h1{font-size:clamp(29px,5vw,50px);letter-spacing:-1.8px;margin-bottom:13px}
+.ios-hero p{color:#e3efe6;max-width:530px;font-size:15px}.ios-hero>img{max-width:100%;height:auto;filter:drop-shadow(0 10px 10px #06281b66)}
+.ios-glass{padding:24px;border-radius:25px;background:#ffffffb8;border:1px solid #fff;box-shadow:0 9px 32px #3867470e;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.ios-glass h2{margin-bottom:10px}.ios-glass p{margin:7px 0}.ios-note{font-size:14px}.ios-files{display:grid;gap:10px;margin:18px 0}.ios-files[hidden]{display:none}
+.ios-file{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px;background:#f5f8f6;border:1px solid #dfe8df;border-radius:15px;color:#164c3e;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.ios-file:hover{transform:translateY(-2px);box-shadow:0 5px 16px #123b2320}.ios-file strong,.ios-file small{display:block}.ios-file small{font-weight:400;margin-top:3px}.ios-file.featured{background:#164c3e;color:#fff;border-color:#164c3e}.ios-file.featured small{color:#dce9e0}
+#ios-release-status,.ios-build-link{font-size:13px}.ios-steps{display:grid;gap:16px;padding-left:24px;margin:18px 0}.ios-steps li{padding-left:7px}.ios-steps p{font-size:14px;color:#53655a;margin-top:4px}.ios-web-button{display:inline-flex;margin-top:12px;text-decoration:none}
+@media(max-width:520px){.ios-top,.ios-guide{padding-left:14px;padding-right:14px}.ios-brand{font-size:17px}.ios-brand img{width:34px;height:34px}.ios-back{font-size:11px}.ios-hero{padding:20px;grid-template-columns:minmax(0,1fr) 80px;gap:6px}.ios-hero h1{font-size:29px}.ios-hero p{font-size:13px}.ios-glass{padding:19px}}
+@media(prefers-reduced-motion:reduce){.ios-file{transition:none}.ios-file:hover{transform:none}}
+@media(prefers-color-scheme:dark){.ios-page{background:radial-gradient(ellipse at 0 10%,#244539 0,transparent 55%),#101b18;color:#eaf4ec}.ios-brand,.ios-back{color:#ebf5ee}.ios-back,.ios-glass{background:#243b32bd;border-color:#ffffff13}.ios-page .muted,.ios-steps p{color:#b4c6b9}.ios-page a{color:#cfe6a5}.ios-file{background:#20362c;border-color:#3c5147;color:#eaf4ec!important}.ios-file small{color:#b4c6b9}.ios-file.featured{background:#165541}.ios-web-button{color:#fff!important}}

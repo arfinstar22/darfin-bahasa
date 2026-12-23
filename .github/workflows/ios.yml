@@ -1,0 +1,99 @@
+name: DarfinLingo iOS
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', 'public/data/**', 'public/logic.js', 'public/icon-512.png', 'android/tools/catalog.mjs', 'android/src/main/res/drawable-nodpi/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: darfinlingo-ios
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Prepare native catalog and assets
+        run: |
+          xcodebuild -version
+          bash ios/tools/prepare.sh
+          swiftc ios/Sources/Models.swift ios/tools/catalog-test.swift -o "$RUNNER_TEMP/catalog-test"
+          "$RUNNER_TEMP/catalog-test" ios/Generated/lessons.json
+      - name: Build native iPhone ARM64 unsigned
+        run: |
+          version=$(node -p "require('./package.json').version")
+          xcodebuild -project ios/DarfinLingo.xcodeproj -scheme DarfinLingo -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/build/device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" ARCHS=arm64 build
+          app=ios/build/device/Build/Products/Release-iphoneos/DarfinLingo.app
+          test -f "$app/DarfinLingo"
+          xcrun vtool -show-build "$app/DarfinLingo" | tee "$RUNNER_TEMP/ios-platform.txt"
+          grep -E 'platform IOS$|platform[[:space:]]+IOS[[:space:]]*$' "$RUNNER_TEMP/ios-platform.txt"
+          test "$(lipo -archs "$app/DarfinLingo")" = arm64
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist"
+          mkdir -p ios/build/release/Payload
+          cp -R "$app" ios/build/release/Payload/
+          (cd ios/build/release && zip -q -r DarfinLingo-iOS-unsigned.ipa Payload && rm -rf Payload)
+      - name: Build and smoke test iOS Simulator
+        run: |
+          version=$(node -p "require('./package.json').version")
+          xcodebuild -project ios/DarfinLingo.xcodeproj -scheme DarfinLingo -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build/sim CODE_SIGNING_ALLOWED=NO MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
+          app=ios/build/sim/Build/Products/Debug-iphonesimulator/DarfinLingo.app
+          codesign --force --sign - "$app"
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in reversed(sorted(d)) if "iOS" in k for x in d[k] if x.get("isAvailable") and x["name"].startswith("iPhone")))') 
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100 || true
+          xcrun simctl launch "$device" id.darfin.lingo.ios
+          sleep 5
+          xcrun simctl io "$device" screenshot ios/build/release/DarfinLingo-iOS-Preview.png
+          xcrun simctl ui "$device" appearance dark
+          sleep 2
+          xcrun simctl io "$device" screenshot ios/build/release/DarfinLingo-iOS-Dark.png
+          # The simulator app is separate from the actual iPhone binary.
+          ditto -c -k --keepParent "$app" ios/build/release/DarfinLingo-iOS-Simulator.zip
+          xcrun simctl shutdown "$device"
+      - name: Package Xcode project for free Personal Team signing
+        run: |
+          mkdir -p "$RUNNER_TEMP/DarfinLingo-iOS"
+          cp -R ios/DarfinLingo.xcodeproj ios/Sources ios/Generated ios/README.md "$RUNNER_TEMP/DarfinLingo-iOS/"
+          ditto -c -k --keepParent "$RUNNER_TEMP/DarfinLingo-iOS" ios/build/release/DarfinLingo-iOS-Xcode.zip
+          (cd ios/build/release && shasum -a 256 DarfinLingo-iOS-unsigned.ipa DarfinLingo-iOS-Xcode.zip DarfinLingo-iOS-Simulator.zip > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DarfinLingo-iOS
+          path: ios/build/release/
+          retention-days: 30
+          if-no-files-found: error
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: native
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: DarfinLingo-iOS
+          path: dist
+      - name: Publish unsigned iOS preview separately from Android
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="ios-latest"
+          notes="Build native iOS dari commit $GITHUB_SHA (run $GITHUB_RUN_NUMBER). IPA ARM64 belum ditandatangani Apple. Gunakan Xcode project + Personal Team gratis untuk pemasangan pribadi. Profil gratis berlaku 7 hari. Rilis pra-rilis iOS ini tidak menggantikan latest APK Android."
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber
+            gh release edit "$tag" --title "DarfinLingo iOS · native preview $GITHUB_RUN_NUMBER" --notes "$notes" --prerelease --latest=false
+          else
+            gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "DarfinLingo iOS · native preview $GITHUB_RUN_NUMBER" --notes "$notes" --prerelease --latest=false
+          fi

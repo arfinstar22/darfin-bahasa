@@ -1,0 +1,35 @@
+// !$*UTF8*$!
+{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {
+ 000000000000000000000064 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+ 0000000000000000000000C8 = { isa = PBXBuildFile; fileRef = 000000000000000000000064; };
+ 000000000000000000000065 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+ 0000000000000000000000C9 = { isa = PBXBuildFile; fileRef = 000000000000000000000065; };
+ 000000000000000000000066 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+ 0000000000000000000000CA = { isa = PBXBuildFile; fileRef = 000000000000000000000066; };
+ 000000000000000000000067 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarfinLingoApp.swift; sourceTree = "<group>"; };
+ 0000000000000000000000CB = { isa = PBXBuildFile; fileRef = 000000000000000000000067; };
+ 000000000000000000000068 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeViews.swift; sourceTree = "<group>"; };
+ 0000000000000000000000CC = { isa = PBXBuildFile; fileRef = 000000000000000000000068; };
+ 000000000000000000000069 = { isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+ 0000000000000000000000CD = { isa = PBXBuildFile; fileRef = 000000000000000000000069; };
+ 00000000000000000000006A = { isa = PBXFileReference; lastKnownFileType = text.json; path = lessons.json; sourceTree = "<group>"; };
+ 0000000000000000000000CE = { isa = PBXBuildFile; fileRef = 00000000000000000000006A; };
+ 00000000000000000000006B = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+ 0000000000000000000000CF = { isa = PBXBuildFile; fileRef = 00000000000000000000006B; };
+ 000000000000000000000007 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DarfinLingo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+ 000000000000000000000003 = { isa = PBXGroup; children = (000000000000000000000064,000000000000000000000065,000000000000000000000066,000000000000000000000067,000000000000000000000068,000000000000000000000069,); path = Sources; sourceTree = "<group>"; };
+ 000000000000000000000004 = { isa = PBXGroup; children = (00000000000000000000006A,00000000000000000000006B,); path = Generated; sourceTree = "<group>"; };
+ 000000000000000000000005 = { isa = PBXGroup; children = (000000000000000000000007,); name = Products; sourceTree = "<group>"; };
+ 000000000000000000000002 = { isa = PBXGroup; children = (000000000000000000000003,000000000000000000000004,000000000000000000000005,); sourceTree = "<group>"; };
+ 000000000000000000000008 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (0000000000000000000000C8,0000000000000000000000C9,0000000000000000000000CA,0000000000000000000000CB,0000000000000000000000CC,); runOnlyForDeploymentPostprocessing = 0; };
+ 000000000000000000000009 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (0000000000000000000000CD,0000000000000000000000CE,0000000000000000000000CF,); runOnlyForDeploymentPostprocessing = 0; };
+ 00000000000000000000000A = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ 000000000000000000000006 = { isa = PBXNativeTarget; buildConfigurationList = 00000000000000000000000C; buildPhases = (000000000000000000000008,00000000000000000000000A,000000000000000000000009,); buildRules = (); dependencies = (); name = DarfinLingo; productName = DarfinLingo; productReference = 000000000000000000000007; productType = "com.apple.product-type.application"; };
+ 000000000000000000000001 = { isa = PBXProject; attributes = { LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = { 000000000000000000000006 = {CreatedOnToolsVersion = 16.0;}; }; }; buildConfigurationList = 00000000000000000000000B; compatibilityVersion = "Xcode 14.0"; developmentRegion = id; hasScannedForEncodings = 0; knownRegions = (id,en,Base); mainGroup = 000000000000000000000002; productRefGroup = 000000000000000000000005; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000006,); };
+ 00000000000000000000000D = { isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; }; name = Debug; };
+ 00000000000000000000000E = { isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; }; name = Release; };
+ 00000000000000000000000F = { isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = DarfinLingo; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; MARKETING_VERSION = 4.4.0; PRODUCT_BUNDLE_IDENTIFIER = id.darfin.lingo.ios; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; SWIFT_VERSION = 5.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+ 000000000000000000000010 = { isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = DarfinLingo; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education"; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; MARKETING_VERSION = 4.4.0; PRODUCT_BUNDLE_IDENTIFIER = id.darfin.lingo.ios; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; SWIFT_VERSION = 5.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; SWIFT_OPTIMIZATION_LEVEL = "-O"; }; name = Release; };
+ 00000000000000000000000B = { isa = XCConfigurationList; buildConfigurations = (00000000000000000000000D,00000000000000000000000E,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ 00000000000000000000000C = { isa = XCConfigurationList; buildConfigurations = (00000000000000000000000F,000000000000000000000010,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+}; rootObject = 000000000000000000000001; }

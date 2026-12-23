@@ -239,3 +239,14 @@ html{scroll-behavior:smooth}
 @keyframes wowo-breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.025,1.015)}}
 @media(max-width:640px){.android-release{padding:13px;gap:10px;flex-wrap:wrap}.apk-icon{width:42px;height:42px}.apk-button{flex-basis:100%;min-height:44px}.reaction-art{width:65px;height:64px}.session-wrap .feedback .reaction-art .frog{width:60px;height:60px}.reaction-copy b{font-size:14px}.reaction-copy b svg{width:16px;height:16px}.reaction-active.good .reaction-particles i{width:5px;height:5px}}
 @media(prefers-reduced-motion:reduce){.reaction-art *, .reaction-active,.answer-good .choice,.answer-bad .choice,.frog.wowo-think,.frog.wowo-listen{animation:none!important;transition:none!important}}
+
+/* Native platform downloads — equal-weight, clear installation choices. */
+.platform-downloads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.platform-card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center}
+.platform-card .apk-button{grid-column:1/-1;width:100%;min-height:45px}
+.android-platform{background:#d9f4d6;color:#216b37}
+.apple-platform{background:var(--sub);color:var(--ink)}
+.ios-download{background:#192321!important;color:#fff!important;border-color:#192321!important}
+[data-theme="dark"] .ios-download{background:#eef4f0!important;color:#192321!important;border-color:#eef4f0!important}
+@media(max-width:520px){.platform-downloads{grid-template-columns:1fr;gap:9px}.platform-card{grid-template-columns:42px minmax(0,1fr) auto;gap:9px;padding:12px}.platform-card .apk-button{grid-column:3;width:auto;padding:9px 11px;min-height:44px;font-size:12px;flex-basis:auto}.platform-card .apk-button svg{width:17px}.platform-card .apk-copy h2{font-size:14px}.platform-card .apk-copy p{font-size:11px}}
+@media(max-width:355px){.platform-card{grid-template-columns:42px minmax(0,1fr)}.platform-card .apk-button{grid-column:1/-1;width:100%}}
