@@ -16,7 +16,17 @@ for(const mood of ["wowo","wowo_happy","wowo_sad","wowo_think","wowo_listen","wo
 const icon=assets+"/AppIcon.appiconset";fs.mkdirSync(icon,{recursive:true});
 write(icon+"/Contents.json",{images:[{filename:"AppIcon.png",idiom:"universal",platform:"ios",size:"1024x1024"}],info:{author:"xcode",version:1}});
 JS
-# App icon must be opaque; convert through JPEG to remove alpha, using built-in macOS tools.
-sips -s format jpeg -s formatOptions best -z 1024 1024 public/icon-512.png --out "${TMPDIR:-/tmp}/darfin-icon.jpg" >/dev/null
-sips -s format png "${TMPDIR:-/tmp}/darfin-icon.jpg" --out ios/Generated/Assets.xcassets/AppIcon.appiconset/AppIcon.png >/dev/null
-rm -f "${TMPDIR:-/tmp}/darfin-icon.jpg"
+# Remove alpha from the app icon and generate the required 1024px asset.
+if command -v sips >/dev/null 2>&1; then
+  sips -s format jpeg -s formatOptions best -z 1024 1024 public/icon-512.png --out "${TMPDIR:-/tmp}/darfin-icon.jpg" >/dev/null
+  sips -s format png "${TMPDIR:-/tmp}/darfin-icon.jpg" --out ios/Generated/Assets.xcassets/AppIcon.appiconset/AppIcon.png >/dev/null
+  rm -f "${TMPDIR:-/tmp}/darfin-icon.jpg"
+else
+  python3 - <<'PYICON'
+from PIL import Image
+img=Image.open("public/icon-512.png").convert("RGBA").resize((1024,1024),Image.Resampling.LANCZOS)
+bg=Image.new("RGBA",img.size,"#164c3e")
+bg.alpha_composite(img)
+bg.convert("RGB").save("ios/Generated/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
+PYICON
+fi

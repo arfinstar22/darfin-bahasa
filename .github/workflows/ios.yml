@@ -8,10 +8,49 @@ permissions:
   contents: read
 concurrency:
   group: darfinlingo-ios
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare complete Xcode project
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow
+          bash ios/tools/prepare.sh
+          mkdir -p "$RUNNER_TEMP/DarfinLingo-iOS"
+          cp -R ios/DarfinLingo.xcodeproj ios/Sources ios/Generated ios/README.md "$RUNNER_TEMP/DarfinLingo-iOS/"
+          (cd "$RUNNER_TEMP" && zip -q -r DarfinLingo-iOS-Xcode.zip DarfinLingo-iOS)
+      - name: Publish source for personal signing (not a compiled IPA)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view ios-latest >/dev/null 2>&1; then
+            # Keep a previously verified IPA and its matching source together.
+            if gh release view ios-latest --json assets --jq '.assets[].name' | grep -Fxq DarfinLingo-iOS-unsigned.ipa; then
+              echo "Retaining the last successfully compiled release until native validation passes."
+            else
+              gh release upload ios-latest "$RUNNER_TEMP/DarfinLingo-iOS-Xcode.zip" --clobber
+            fi
+          else
+            gh release create ios-latest "$RUNNER_TEMP/DarfinLingo-iOS-Xcode.zip" --target "$GITHUB_SHA" --title "DarfinLingo iOS · Xcode source" --notes "Proyek native SwiftUI untuk Personal Team gratis. Build IPA masih menunggu kompilasi macOS; proyek sumber tersedia, belum tersertifikasi hasil build." --prerelease --latest=false
+          fi
   native:
-    runs-on: macos-15
+    needs: source
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
