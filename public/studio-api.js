@@ -50,3 +50,5 @@ export async function copyRecording(path){
  catch(e){if(!await publicExists(path))throw e;}
 }
 export const publishDraft=(id)=>api('/rest/v1/rpc/dl_publish',json({p_id:id,p_consent:true}));
+export const publishBuiltin=id=>api('/rest/v1/rpc/dl_publish_builtin',json({p_id:id,p_consent:true}));
+export const loadBuiltinPublished=()=>api('/rest/v1/dl_published?select=id,document&document->>builtin_id=not.is.null',{auth:false});

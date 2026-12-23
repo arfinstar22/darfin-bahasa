@@ -22,11 +22,11 @@ final class CloudCatalog {
     static JSONArray cached(Context ctx){try(InputStream in=ctx.openFileInput(FILE)){return new JSONArray(read(in));}catch(Exception e){return new JSONArray();}}
     static JSONArray fetch(Context ctx) throws IOException,JSONException {
         JSONArray rows=new JSONArray();
-        for(int offset=0;offset<100;offset+=20){
+        for(int offset=0;offset<200;offset+=20){
             URL url=new URL(BASE+"/rest/v1/dl_published?select=id,document,updated_at&order=id.asc&limit=20&offset="+offset);
             HttpURLConnection c=(HttpURLConnection)url.openConnection();
             c.setConnectTimeout(7000);c.setReadTimeout(9000);c.setInstanceFollowRedirects(false);c.setRequestProperty("apikey",KEY);c.setRequestProperty("Accept","application/json");c.setUseCaches(false);
-            try{if(c.getResponseCode()!=200)throw new IOException("Catalog HTTP "+c.getResponseCode());JSONArray part;try(InputStream in=c.getInputStream()){part=new JSONArray(read(in));}for(int i=0;i<part.length()&&rows.length()<100;i++)rows.put(part.get(i));if(part.length()<20)break;}
+            try{if(c.getResponseCode()!=200)throw new IOException("Catalog HTTP "+c.getResponseCode());JSONArray part;try(InputStream in=c.getInputStream()){part=new JSONArray(read(in));}for(int i=0;i<part.length()&&rows.length()<200;i++)rows.put(part.get(i));if(part.length()<20)break;}
             finally{c.disconnect();}
             if(rows.toString().length()>MAX_BYTES)throw new IOException("Catalog too large");
         }
@@ -40,12 +40,45 @@ final class CloudCatalog {
     static String norm(String s){return java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFKC).trim().toLowerCase(Locale.ROOT);}
     static boolean uuid(String s){return UUID.matcher(s).matches();}
     static boolean safeAudio(String url){if(!url.startsWith(AUDIO))return false;String[] p=url.substring(AUDIO.length()).split("/");return p.length==3&&uuid(p[0])&&uuid(p[1])&&p[2].endsWith(".wav")&&uuid(p[2].substring(0,p[2].length()-4));}
+    static JSONObject applyBuiltin(JSONObject language,JSONObject row){
+        if(row==null)return language;
+        try{
+            JSONObject d=row.getJSONObject("document");JSONArray raw=d.getJSONArray("entries"),original=language.getJSONArray("items");
+            Map<String,JSONObject> byId=new HashMap<>();for(int i=0;i<raw.length();i++){JSONObject p=raw.optJSONObject(i);if(p!=null)byId.put(p.optString("id"),p);}
+            ArrayList<JSONObject> items=new ArrayList<>();boolean textChanged=false;
+            for(int i=0;i<original.length();i++){
+                JSONObject base=original.getJSONObject(i),p=byId.get(base.optString("id")),c=new JSONObject(base.toString());
+                if(p!=null){
+                    String term=text(p,"term",1000),meaning=text(p,"meaning",1000),path=text(p,"audio_path",200),url=AUDIO+path;
+                    boolean audio=path.startsWith(row.optString("id")+"/")&&safeAudio(url)&&(term.isEmpty()||term.equals(text(p,"spoken_term",1000)));
+                    if(!term.isEmpty()&&audio){c.put("term",term);textChanged=true;}
+                    if(!meaning.isEmpty()){c.put("meaning",meaning);c.put("typedEligible",!c.optString("source").equals("asjp")&&meaning.length()<=30&&meaning.split("\\s+").length<=4&&!meaning.matches(".*[;|/()\\[\\]].*"));textChanged=true;}
+                    if(audio){String speaker=text(p,"speaker",80),accent=text(p,"accent",80);c.put("audio",new JSONObject().put("kind","recorded").put("studio",true).put("url",url).put("speaker",speaker.isEmpty()?"Penutur":speaker).put("accent",accent.isEmpty()?language.optString("name"):accent).put("license","Izin publikasi penutur"));}
+                }
+                items.add(c);
+            }
+            // Recompute distractors only when the edited text could invalidate bundled options.
+            if(textChanged)for(JSONObject c:items){
+                String term=norm(c.optString("term"));Set<String> correct=new HashSet<>(),chosen=new HashSet<>(),chosenTerms=new HashSet<>();
+                for(JSONObject x:items)if(norm(x.optString("term")).equals(term))correct.add(norm(x.optString("meaning")));
+                JSONArray picks=new JSONArray();for(int pass=0;pass<2&&picks.length()<5;pass++)for(JSONObject other:items){if(picks.length()>=5)break;boolean same=c.optString("category").equals(other.optString("category"));if((pass==0)!=same)continue;String m=norm(other.optString("meaning")),t=norm(other.optString("term"));if(t.equals(term)||correct.contains(m)||chosen.contains(m)||chosenTerms.contains(t))continue;chosen.add(m);chosenTerms.add(t);picks.put(other.optString("meaning"));}
+                c.put("picks",picks);
+            }
+            JSONObject result=new JSONObject(language.toString());result.put("items",new JSONArray(items));return result;
+        }catch(Exception invalid){return language;}
+    }
     static JSONArray merge(JSONArray bundled,JSONArray rows){
         JSONArray out=new JSONArray();Set<String> languageIds=new HashSet<>();
-        for(int i=0;i<bundled.length();i++){JSONObject l=bundled.optJSONObject(i);if(l!=null){out.put(l);languageIds.add(l.optString("id"));}}
-        for(int i=0;i<Math.min(rows.length(),100);i++){
+        Map<String,JSONObject> patches=new HashMap<>();
+        for(int i=0;i<Math.min(rows.length(),200);i++){
+            JSONObject row=rows.optJSONObject(i),d=row==null?null:row.optJSONObject("document");if(d==null)continue;
+            String lang=d.optString("builtin_id");JSONArray entries=d.optJSONArray("entries");
+            if(!lang.isEmpty()&&uuid(row.optString("id"))&&entries!=null&&entries.length()<=2000)patches.put(lang,row);
+        }
+        for(int i=0;i<bundled.length();i++){JSONObject l=bundled.optJSONObject(i);if(l!=null){out.put(applyBuiltin(l,patches.get(l.optString("id"))));languageIds.add(l.optString("id"));}}
+        for(int i=0;i<Math.min(rows.length(),200);i++){
             try{JSONObject row=rows.optJSONObject(i);if(row==null)continue;String rid=row.optString("id");if(!uuid(rid))continue;String lid="studio-"+rid;if(languageIds.contains(lid))continue;
-                JSONObject d=row.optJSONObject("document");if(d==null)continue;String name=text(d,"name",80),region=text(d,"region",120);if(name.isEmpty()||region.isEmpty())continue;
+                JSONObject d=row.optJSONObject("document");if(d==null||d.has("builtin_id"))continue;String name=text(d,"name",80),region=text(d,"region",120);if(name.isEmpty()||region.isEmpty())continue;
                 JSONArray raw=d.optJSONArray("entries");if(raw==null||raw.length()<8||raw.length()>400)continue;
                 ArrayList<JSONObject> entries=new ArrayList<>();Set<String> ids=new HashSet<>(),terms=new HashSet<>(),meanings=new HashSet<>();
                 String variety=text(d,"variety",80);if(variety.isEmpty())variety=region;

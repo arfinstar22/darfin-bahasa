@@ -39,11 +39,11 @@ function renderLogin(recovery=false){
 async function load(){
  if(!await api.verifyAdmin())throw Error('Akses admin tidak diizinkan.');
  [drafts,published]=await Promise.all([api.loadDrafts(),api.listPublished().then(list=>new Map(list.map(r=>[r.id,r.updated_at])))]);
- $('#signout').hidden=false;active=drafts[0]||null;category=active?cats()[0]||'':'';dirty=false;render();
+ drafts=drafts.filter(d=>!d.document?.builtin_id);$('#signout').hidden=false;active=drafts[0]||null;category=active?cats()[0]||'':'';dirty=false;render();
 }
 function render(){
  const list=drafts.map(d=>'<button type="button" data-draft="'+esc(d.id)+'" class="draft '+(active?.id===d.id?'active':'')+'"><span class="draft-glyph">'+esc((d.document.name||'BA').slice(0,2).toUpperCase())+'</span><span class="draft-copy"><b>'+esc(d.document.name||'Bahasa baru')+'</b><small>'+ (published.has(d.id)?'Terbit · dapat diperbarui':'Draf')+' · '+(d.document.entries?.length||0)+' kata</small></span></button>').join('');
- app.innerHTML='<div class="shell"><aside class="sidebar"><button id="new-language" class="primary">＋ Bahasa baru</button><h2>Bahasa saya</h2><div class="drafts">'+list+'</div></aside><section class="workspace" id="workspace">'+(active?editor():'<section class="panel empty"><img src="./wowo-think.svg" alt=""><h1>Tambahkan bahasa pertamamu</h1><p>Pilih kategori dari '+TEMPLATE_COUNT+' kosakata harian yang sudah disiapkan. Masukkan padanan serta suara penutur.</p><button class="primary" id="empty-new">＋ Buat bahasa baru</button></section>')+'</section></div>';
+ app.innerHTML='<div class="shell"><aside class="sidebar"><button id="new-language" class="primary">＋ Bahasa baru</button><a class="library-nav" href="./studio-library.html">Kelola 31 bahasa yang sudah terbit <small>Edit kosakata dan rekam suara penutur ↗</small></a><h2>Bahasa saya</h2><div class="drafts">'+list+'</div></aside><section class="workspace" id="workspace">'+(active?editor():'<section class="panel empty"><img src="./wowo-think.svg" alt=""><h1>Tambahkan bahasa pertamamu</h1><p>Pilih kategori dari '+TEMPLATE_COUNT+' kosakata harian yang sudah disiapkan. Masukkan padanan serta suara penutur.</p><button class="primary" id="empty-new">＋ Buat bahasa baru</button></section>')+'</section></div>';
  updateStats();statusText(dirty?'Perubahan belum tersimpan':'Tersimpan di cloud');
 }
 function editor(){

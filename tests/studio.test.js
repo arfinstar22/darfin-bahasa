@@ -30,3 +30,22 @@ test('public network catalog reads without admin bearer token and preserves cach
  const rows=await fetchPublished({storage,fetcher:async(url,options)=>{assert.ok(url.startsWith(SUPABASE_URL+'/rest/v1/dl_published'));assert.equal(options.headers.apikey,PUBLIC_KEY);assert.equal(options.headers.Authorization,undefined);return {ok:true,json:async()=>[item]}}});
  assert.deepEqual(rows,[item]);await assert.rejects(fetchPublished({storage,fetcher:async()=>({ok:false})}));assert.deepEqual(readPublishedCache(storage),rows);
 });
+
+test('Studio opens all bundled courses with stable, globally distinct IDs',async()=>{
+ const {loadBuiltinCatalog}=await import('../public/studio-builtin-data.js');
+ const {readFile}=await import('node:fs/promises');
+ const data=await loadBuiltinCatalog(async url=>({ok:true,json:async()=>JSON.parse(await readFile(new URL('../public/'+url.slice(2),import.meta.url),'utf8'))}));
+ assert.equal(data.length,31);const all=data.flatMap(l=>l.items);
+ assert.equal(all.length,10611);assert.equal(new Set(all.map(c=>c.id)).size,all.length);
+ for(const id of ['wakatobi','wolio','cia','muna','lasalimu'])assert.ok(data.find(l=>l.id===id).items.length>100);
+});
+test('single built-in recording publishes in place, preserves original ID, blocks foreign paths',async()=>{
+ const {BUILTIN_IDS}=await import('../public/studio-builtin-ids.js');
+ const {applyBuiltinPatch}=await import('../public/studio-builtin-data.js');
+ const rid=BUILTIN_IDS.wakatobi,base={id:'abvd-112-112',term:'lima',meaning:'Tangan',source:'abvd',category:'Tubuh'};
+ const patch={id:base.id,meaning:'Tangan (koreksi)',audio_path:rid+'/'+id+'/'+id+'.wav',spoken_term:'lima',speaker:'Penutur',accent:'Binongko'};
+ const out=normalizePublished([{id:rid,document:{builtin_id:'wakatobi',entries:[patch]}}]);
+ assert.equal(out.languages.length,0);assert.equal(out.overrides[base.id].language,'wakatobi');assert.equal(out.recordings[base.id].url,PUBLIC_AUDIO+patch.audio_path);
+ const card=applyBuiltinPatch(base,out.overrides[base.id]);assert.equal(card.id,base.id);assert.equal(card.source,'abvd');assert.equal(card.meaning,'Tangan (koreksi)');
+ const bad=normalizePublished([{id:rid,document:{builtin_id:'wakatobi',entries:[{...patch,term:'unrecorded',audio_path:id+'/'+id+'/'+id+'.wav'}]}}]);assert.equal(bad.recordings[base.id],undefined);assert.equal(bad.overrides[base.id].term,undefined);
+});

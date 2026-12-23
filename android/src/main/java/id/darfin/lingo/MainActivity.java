@@ -388,7 +388,7 @@ public final class MainActivity extends Activity {
         d.setOnDismissListener(x->stopAudio());
         boolean audio=recorded(c);
         if(playable(c)){add(body,text(audioSource(c),13,MUTED,false),16);action(body,"Dengarkan",GREEN,()->play(c,!audio,false,null));action(body,"Putar pelan",MINT,()->play(c,!audio,true,null));}
-        JSONObject a=c.optJSONObject("audio");if(a!=null){action(body,"Sumber · "+a.optString("speaker",a.optString("model")),WHITE,()->open(a.optString("sourcePage")));action(body,a.optString("license"),WHITE,()->open(a.optString("licenseUrl")));}
+        JSONObject a=c.optJSONObject("audio");if(a!=null&&!a.optBoolean("studio")){action(body,"Sumber · "+a.optString("speaker",a.optString("model")),WHITE,()->open(a.optString("sourcePage")));action(body,a.optString("license"),WHITE,()->open(a.optString("licenseUrl")));}
         action(body,prefs.getBoolean("saved."+id(c),false)?"Hapus dari tersimpan":"Simpan kata",MINT,()->{prefs.edit().putBoolean("saved."+id(c),!prefs.getBoolean("saved."+id(c),false)).apply();d.dismiss();render();});
         d.show();
     }
