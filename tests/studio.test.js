@@ -96,3 +96,15 @@ test('missing voice redirects to name before microphone, and name is escaped',()
   input.value='Ayu';assert.equal(requireSpeaker(()=>{}),true);
  }finally{if(prev===undefined)delete globalThis.document;else globalThis.document=prev}
 });
+
+test('Studio only supports existing admin login and password recovery',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const ui=await readFile(new URL('../public/studio.js',import.meta.url),'utf8');
+ const api=await readFile(new URL('../public/studio-api.js',import.meta.url),'utf8');
+ assert.doesNotMatch(ui,/first-signup|api\.signup|Aktivasi akun admin/);
+ assert.doesNotMatch(api,/function signup\(|auth\('signup/);
+ assert.match(ui,/forgot-password/);
+ assert.match(api,/token\?grant_type=password/);
+ assert.match(api,/verifyAdmin/);
+ assert.match(api,/function resetPassword/);
+});

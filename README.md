@@ -26,7 +26,7 @@ Kode SwiftUI di folder ios dipertahankan untuk pengembangan mendatang, tetapi IP
 
 ## DarfinLingo Studio (4.5)
 
-Open [Studio](https://darfin-bahasa.pages.dev/studio.html), activate your authorized administrator account with email verification, then sign in. The allowlist is managed privately in Supabase. No administrator password or service-role key is committed to this repository.
+Open [Studio](https://darfin-bahasa.pages.dev/studio.html), sign in with the existing verified administrator account. Public signups are disabled in Supabase Authentication > Sign In / Providers (Allow new users to sign up = OFF). The allowlist is managed privately in Supabase. Password recovery remains available to the existing administrator. No administrator password or service-role key is committed to this repository.
 
 Create a language, add categories from the Indonesian vocabulary template, fill translations provided by a local speaker, record and preview pronunciation, then save your draft. Publishing requires at least eight distinct terms and meanings, all selected rows completed, and consent to distribute the recordings. A published snapshot is visible to learners on web, PWA and Android 4.5+ after an online catalog sync; later drafts remain private until published again. Recordings are mono 16 kHz PCM WAV, up to 12 seconds each. Draft and public copies occupy storage separately.
 

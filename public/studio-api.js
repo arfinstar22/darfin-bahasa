@@ -27,10 +27,6 @@ export async function api(path,{auth:required=true,headers={},...options}={}){
 const json=(body,method='POST',headers={})=>({method,headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
 export async function verifyAdmin(){return await api('/rest/v1/rpc/dl_admin_status',json({}))===true}
 export async function login(email,password){const d=await auth('token?grant_type=password',{email,password});remember(d);if(!await verifyAdmin()){await logout();throw Error('Akun ini tidak memiliki akses admin DarfinLingo.');}}
-export async function signup(email,password){
- // Supabase sends verification email; only the separately allowlisted, verified account receives admin rights.
- const d=await auth('signup?redirect_to='+encodeURIComponent(location.origin+'/studio.html'),{email,password});if(d.access_token){remember(d);if(!await verifyAdmin()){await logout();throw Error('Akun tidak memiliki akses admin.');}return true;}return false;
-}
 export async function logout(){try{if(session)await auth('logout',{},await access())}catch{}finally{store(null)}}
 export async function resetPassword(email){await auth('recover?redirect_to='+encodeURIComponent(location.origin+'/studio.html'),{email});}
 export async function acceptRecovery(hash){
