@@ -31,7 +31,8 @@ public final class MainActivity extends Activity {
     boolean entering=true, reactionPending=false;
     AppUpdater updater;
     ScrollView scroll;
-    JSONArray courses;
+    JSONArray courses,bundledCourses,pendingCloud;
+    boolean cloudLoading;long cloudChecked;
     JSONObject language;
     ArrayList<JSONObject> round=new ArrayList<>();
     ArrayList<String> answers=new ArrayList<>();
@@ -149,6 +150,7 @@ public final class MainActivity extends Activity {
         case "asjp":return "ASJP · "+c.optString("variety")+" · notasi fonetik";
         case "nusax":return "NusaX · kalimat";
         case "nusax-lex":return "NusaX · leksikon";
+        case "studio":return "DarfinLingo Studio · "+c.optString("variety");
         default:return "DarfinLingo";}}
     List<JSONObject> all(){JSONArray arr=language.optJSONArray("items");ArrayList<JSONObject> items=new ArrayList<>();for(int i=0;i<arr.length();i++){JSONObject x=arr.optJSONObject(i);if(dialect.isEmpty()||dialect.equals(x.optString("variety")))items.add(x);}return items;}
     @Override public void onCreate(Bundle state){
@@ -170,15 +172,34 @@ public final class MainActivity extends Activity {
             try(InputStream in=getAssets().open("lessons.json");ByteArrayOutputStream output=new ByteArrayOutputStream()){
                 byte[] buf=new byte[16384];int n;while((n=in.read(buf))!=-1)output.write(buf,0,n);
                 JSONArray data=new JSONArray(new String(output.toByteArray(),StandardCharsets.UTF_8));
-                runOnUiThread(()->{if(isDestroyed())return;courses=data;language=data.optJSONObject(0);for(int i=0;i<data.length();i++)if(id(data.optJSONObject(i)).equals(prefs.getString("language","en")))language=data.optJSONObject(i);render();});
+                JSONArray merged=CloudCatalog.merge(data,CloudCatalog.cached(this));
+                runOnUiThread(()->{if(isDestroyed())return;bundledCourses=data;applyCatalog(merged);render();refreshCloud(true);});
             }catch(Exception ex){runOnUiThread(()->{page.removeAllViews();title("Materi tidak dapat dibuka");hint("Tutup lalu buka kembali aplikasi.");});}
         }).start();
+    }
+    void applyCatalog(JSONArray merged){
+        courses=merged;String wanted=prefs.getString("language","en");JSONObject next=merged.optJSONObject(0);
+        for(int i=0;i<merged.length();i++){JSONObject x=merged.optJSONObject(i);if(x!=null&&id(x).equals(wanted)){next=x;break;}}
+        if(language!=null&&!id(language).equals(id(next)))dialect="";
+        language=next;
+    }
+    void refreshCloud(boolean force){
+        if(bundledCourses==null||cloudLoading||(!force&&System.currentTimeMillis()-cloudChecked<30000))return;
+        cloudLoading=true;cloudChecked=System.currentTimeMillis();
+        final JSONArray base=bundledCourses;
+        new Thread(()->{try{
+            JSONArray updated=CloudCatalog.merge(base,CloudCatalog.fetch(this));
+            runOnUiThread(()->{cloudLoading=false;if(isDestroyed())return;
+                if(screen.equals("quiz")){pendingCloud=updated;return;}
+                applyCatalog(updated);render();
+            });
+        }catch(Exception e){runOnUiThread(()->cloudLoading=false);}}).start();
     }
     void go(String target){
         if(screen.equals("quiz")&&step<round.size()){AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Akhiri latihan?").setMessage("XP yang kamu peroleh tetap tersimpan.").setNegativeButton("Lanjutkan",null).setPositiveButton("Akhiri sesi",(d,w)->navigate(target)).create();dialog.show();dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setAllCaps(false);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setAllCaps(false);return;}
         navigate(target);
     }
-    void navigate(String target){stopAudio();entering=!screen.equals(target)||target.equals("quiz");screen=target;query="";savedFilter=false;hideKeyboard();render();}
+    void navigate(String target){stopAudio();entering=!screen.equals(target)||target.equals("quiz");screen=target;query="";savedFilter=false;if(!screen.equals("quiz")&&pendingCloud!=null){applyCatalog(pendingCloud);pendingCloud=null;}hideKeyboard();render();if(target.equals("catalog")||target.equals("home"))refreshCloud(false);}
     void hideKeyboard(){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);}
     @Override public void onBackPressed(){if(language==null||screen.equals("home"))super.onBackPressed();else go(screen.equals("quiz")?origin:"home");}
     @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);if(language!=null&&!screen.equals("quiz")){entering=false;render();}}
@@ -393,7 +414,7 @@ public final class MainActivity extends Activity {
             String url=a.optString("url");if(a.optString("kind").equals("generated")){
               String file=a.optString("file");if(!file.matches("audio/neural/[a-zA-Z0-9_-]+\\.mp3"))throw new IOException();
               url="https://darfin-bahasa.pages.dev/"+file;
-            }else if(!url.startsWith("https://upload.wikimedia.org/"))throw new IOException();
+            }else if(!url.startsWith("https://upload.wikimedia.org/")&&!CloudCatalog.safeAudio(url))throw new IOException();
             player.setDataSource(url);
             player.prepareAsync();
         }catch(Exception e){stopAudio();toast("Audio tidak dapat diputar.");}
@@ -401,6 +422,7 @@ public final class MainActivity extends Activity {
     void start(String mode,String category){
         round.clear();for(JSONObject c:all()){
             if(!category.isEmpty()&&!topic(c).equals(category))continue;
+            if((mode.equals("quiz")||mode.equals("listen")||mode.equals("retry")||mode.equals("review")||mode.equals("daily"))&&c.optJSONArray("picks")!=null&&c.optJSONArray("picks").length()<3)continue;
             if(mode.equals("listen")&&!playable(c))continue;
             if(mode.equals("type")&&!c.optBoolean("typedEligible"))continue;
             if(mode.equals("review")&&!due(c))continue;
@@ -466,14 +488,14 @@ public final class MainActivity extends Activity {
         change.apply();reactionPending=true;render();reactionPending=false;
     }
     void credits(){
-        title("Aplikasi & privasi");hint(updater.versionLabel());action(page,"Periksa update",MINT,"download",()->updater.showDialog(true));hint("Materi DarfinLingo disimpan bersama aplikasi. Progres dan kata tersimpan tetap di perangkat. Suara sintetis dapat diproses oleh penyedia suara Android.");
+        title("Aplikasi & privasi");hint(updater.versionLabel());action(page,"Periksa update",MINT,"download",()->updater.showDialog(true));hint("Materi bawaan disimpan bersama aplikasi; bahasa Studio disinkronkan saat online. Progres dan kata tersimpan tetap di perangkat. Suara sintetis dapat diproses oleh penyedia suara Android.");
         hint("NusaX dan NusaX-Lexicon, Winata dkk. (2023), CC BY-SA. ABVD, Greenhill, Blust & Gray (2008), dan ASJP, CC BY 4.0. Adaptasi arti bahasa Indonesia dan tema oleh DarfinLingo.");
-        hint("Rekaman penutur diputar dari Wikimedia Commons. Audio AI berasal dari model bahasa berlisensi. Lihat penutur, berkas dan lisensi di detail kata. Label kelompok Wakatobi mengikuti daftar sumber.");
+        hint("Rekaman penutur berasal dari Wikimedia Commons atau DarfinLingo Studio. Audio AI berasal dari model bahasa berlisensi. Lihat penutur, berkas dan lisensi di detail kata. Label kelompok Wakatobi mengikuti daftar sumber.");
         action(page,"Daftar sumber lengkap",WHITE,()->open("https://darfin-bahasa.pages.dev/#sources"));
         action(page,"NusaX",WHITE,()->open("https://github.com/IndoNLP/nusax"));
         action(page,"Lisensi CC BY 4.0",WHITE,()->open("https://creativecommons.org/licenses/by/4.0/"));
     }
-    @Override protected void onResume(){super.onResume();foreground=true;if(updater!=null)updater.onResume();}
+    @Override protected void onResume(){super.onResume();foreground=true;if(updater!=null)updater.onResume();refreshCloud(false);}
     @Override protected void onPause(){if(updater!=null)updater.onPause();foreground=false;stopAudio();super.onPause();}
     @Override protected void onDestroy(){if(updater!=null)updater.destroy();stopAudio();if(tts!=null)tts.shutdown();handler.removeCallbacksAndMessages(null);super.onDestroy();}
 }

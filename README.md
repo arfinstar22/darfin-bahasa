@@ -1,4 +1,4 @@
-# DarfinLingo 4.4 · Wowo
+# DarfinLingo 4.5 · Wowo
 
 [Live app](https://darfin-bahasa.pages.dev/) · Indonesian-first language learning with 31 languages, 10,611 entries and curated regional references, including 300 Wakatobi entries.
 
@@ -23,3 +23,11 @@ Tombol Download APK di Beranda mengikuti rilis stabil terbaru di GitHub. Mulai d
 ## iPhone dan iPad (PWA)
 Pasang dari Safari: tombol Install iOS menampilkan petunjuk singkat; pilih Bagikan → Tambahkan ke Layar Utama, aktifkan Buka sebagai App Web jika tersedia, lalu Tambah. Ikon Wowo dan mode standalone digunakan tanpa akun developer atau file IPA. Materi dan audio tetap menggunakan koneksi internet.
 Kode SwiftUI di folder ios dipertahankan untuk pengembangan mendatang, tetapi IPA unsigned tidak lagi dipublikasikan sebagai opsi instalasi.
+
+## DarfinLingo Studio (4.5)
+
+Open [Studio](https://darfin-bahasa.pages.dev/studio.html), activate your authorized administrator account with email verification, then sign in. The allowlist is managed privately in Supabase. No administrator password or service-role key is committed to this repository.
+
+Create a language, add categories from the Indonesian vocabulary template, fill translations provided by a local speaker, record and preview pronunciation, then save your draft. Publishing requires at least eight distinct terms and meanings, all selected rows completed, and consent to distribute the recordings. A published snapshot is visible to learners on web, PWA and Android 4.5+ after an online catalog sync; later drafts remain private until published again. Recordings are mono 16 kHz PCM WAV, up to 12 seconds each. Draft and public copies occupy storage separately.
+
+The dedicated Supabase Free project hosts data and audio; the bundled catalog remains usable if the connection fails. See [schema and access policies](docs/studio/schema.sql). Free quotas and inactivity policies apply.

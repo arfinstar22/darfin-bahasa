@@ -2,7 +2,11 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
-  Permissions-Policy: microphone=(), camera=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; media-src 'self' blob: https://upload.wikimedia.org; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; worker-src 'self'; manifest-src 'self'
+  Permissions-Policy: microphone=(self), camera=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://gpsomkaytcbqzaffprka.supabase.co; media-src 'self' blob: https://upload.wikimedia.org https://gpsomkaytcbqzaffprka.supabase.co; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; worker-src 'self'; manifest-src 'self'
 /sw.js
   Cache-Control: no-cache
+
+/studio.html
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
