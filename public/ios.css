@@ -17,3 +17,5 @@
 @media(prefers-color-scheme:dark){.ios-page{background:radial-gradient(ellipse at 0 10%,#244539 0,transparent 55%),#101b18;color:#eaf4ec}.ios-brand,.ios-back{color:#ebf5ee}.ios-back,.ios-glass{background:#243b32bd;border-color:#ffffff13}.ios-page .muted,.ios-steps p{color:#b4c6b9}.ios-page a{color:#cfe6a5}.ios-file{background:#20362c;border-color:#3c5147;color:#eaf4ec!important}.ios-file small{color:#b4c6b9}.ios-file.featured{background:#165541}.ios-web-button{color:#fff!important}}
 
 .ios-file[hidden]{display:none}
+
+.ios-install-warning{border:1px solid #c2d9c7;border-left:4px solid #278469}.ios-install-warning .ios-web-button{background:#164c3e;color:#fff}.ios-page code{font-size:.85em;overflow-wrap:anywhere}.ios-steps a{text-underline-offset:3px}#native-install{scroll-margin-top:20px}
