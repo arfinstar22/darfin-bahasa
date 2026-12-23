@@ -276,3 +276,24 @@ html.pwa-dialog-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.pwa-install-dialog[open],.pwa-install-dialog::backdrop{animation:none}}
 
 .studio-footer{margin-left:9px;font-size:12px;color:var(--muted);font-weight:600;text-decoration:none}.studio-footer:hover{text-decoration:underline}
+
+/* Shared playback and navigation alignment */
+button svg,.btn svg,.lang-switch svg,.voice-credit svg{flex:none;display:block}
+.top-actions,.lang-switch,.audio-play,.btn,.icon-btn{align-items:center;justify-content:center}
+.lang-switch,.icon-btn,.audio-play,.audio-control-group .btn{min-height:44px}
+.dict-actions:empty{display:none}
+.dict-row>.icon-btn,.dict-actions .audio-play{flex:0 0 44px;min-width:44px;width:44px;height:44px;min-height:44px;padding:0}
+.dict-actions.with-speed .audio-play{flex:auto;width:auto;min-width:0;padding:0 14px}
+.dict-actions.with-speed .btn{min-width:64px;font-size:12px;white-space:nowrap}
+.voice-credit,.dict-row .voice-credit{display:inline-flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.5;color:var(--accent);margin-top:6px;text-align:start;overflow-wrap:anywhere}
+.voice-credit svg{margin-top:2px}
+.bottom-nav button{align-content:center;grid-template-rows:22px auto;line-height:1.2;padding:4px 1px}
+@media(max-width:600px){
+ .dict-row:has(.with-speed){display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:16px}
+ .dict-actions.with-speed,.dict-actions.with-speed .audio-control-group{width:100%}
+ .dict-actions.with-speed .audio-control-group{flex-wrap:nowrap}
+ .dict-actions.with-speed .btn{flex:none}
+ .top-actions .lang-switch{min-width:0;gap:5px;padding-inline:9px}
+ .lang-switch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .section-head{flex-wrap:wrap;gap:12px}
+}

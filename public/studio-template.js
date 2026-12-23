@@ -25,6 +25,9 @@ const clean=s=>String(s||'').trim().toLowerCase().normalize('NFKC');
 export function validateDraft(doc){
  const entries=doc.entries||[];
  const problems=[];
+ if(entries.some(e=>e.audio_path)&&!clean(doc.speaker))problems.push('Isi nama pengisi suara untuk rekaman bahasa ini.');
+ const changed=entries.find(e=>e.audio_path&&e.spoken_term!==undefined&&e.spoken_term!==e.term.trim());
+ if(changed)problems.push('Rekam ulang kata untuk “'+changed.meaning+'” setelah mengubah ejaan.');
  if(clean(doc.name).length<2||clean(doc.region).length<2)problems.push('Isi nama bahasa dan wilayah.');
  if(entries.length<8||entries.length>400)problems.push('Pilih minimal 8, maksimal 400 kosakata.');
  if(entries.some(e=>!clean(e.term)||!clean(e.meaning)||!clean(e.category)))problems.push('Lengkapi semua padanan bahasa daerah pada kategori yang dipilih.');

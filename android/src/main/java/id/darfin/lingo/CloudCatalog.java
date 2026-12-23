@@ -53,7 +53,7 @@ final class CloudCatalog {
                     boolean audio=path.startsWith(row.optString("id")+"/")&&safeAudio(url)&&(term.isEmpty()||term.equals(text(p,"spoken_term",1000)));
                     if(!term.isEmpty()&&audio){c.put("term",term);textChanged=true;}
                     if(!meaning.isEmpty()){c.put("meaning",meaning);c.put("typedEligible",!c.optString("source").equals("asjp")&&meaning.length()<=30&&meaning.split("\\s+").length<=4&&!meaning.matches(".*[;|/()\\[\\]].*"));textChanged=true;}
-                    if(audio){String speaker=text(p,"speaker",80),accent=text(p,"accent",80);c.put("audio",new JSONObject().put("kind","recorded").put("studio",true).put("url",url).put("speaker",speaker.isEmpty()?"Penutur":speaker).put("accent",accent.isEmpty()?language.optString("name"):accent).put("license","Izin publikasi penutur"));}
+                    if(audio){String speaker=text(d,"speaker",80),accent=text(p,"accent",80);if(speaker.isEmpty())speaker=text(p,"speaker",80);c.put("audio",new JSONObject().put("kind","recorded").put("studio",true).put("url",url).put("speaker",speaker.isEmpty()?"Penutur":speaker).put("accent",accent.isEmpty()?language.optString("name"):accent).put("license","Izin publikasi penutur"));}
                 }
                 items.add(c);
             }

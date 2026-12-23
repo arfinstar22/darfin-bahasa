@@ -15,7 +15,7 @@ export function normalizePublished(rows){
     const term=val(e.term,1000),meaning=val(e.meaning,1000),p=val(e.audio_path,200),parts=p.split('/');
     const safe=parts.length===3&&parts[0]===row.id&&UUID.test(parts[1])&&parts[2].endsWith('.wav')&&UUID.test(parts[2].slice(0,-4));
     if(term||meaning)result.overrides[e.id]={language:d.builtin_id,...(term&&safe&&val(e.spoken_term,1000)===term?{term}:{}),...(meaning?{meaning}:{})};
-    if(safe&&(!term||val(e.spoken_term,1000)===term))result.recordings[e.id]={kind:'recorded',studio:true,url:PUBLIC_AUDIO+p,speaker:val(e.speaker,80)||'Penutur',accent:val(e.accent,80)||d.builtin_id,license:'Izin publikasi penutur'};
+    if(safe&&(!term||val(e.spoken_term,1000)===term))result.recordings[e.id]={kind:'recorded',studio:true,url:PUBLIC_AUDIO+p,speaker:val(d.speaker,80)||val(e.speaker,80)||'Penutur',accent:val(e.accent,80)||d.builtin_id,license:'Izin publikasi penutur'};
    }
    continue;
   }

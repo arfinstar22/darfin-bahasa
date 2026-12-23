@@ -49,3 +49,50 @@ test('single built-in recording publishes in place, preserves original ID, block
  const card=applyBuiltinPatch(base,out.overrides[base.id]);assert.equal(card.id,base.id);assert.equal(card.source,'abvd');assert.equal(card.meaning,'Tangan (koreksi)');
  const bad=normalizePublished([{id:rid,document:{builtin_id:'wakatobi',entries:[{...patch,term:'unrecorded',audio_path:id+'/'+id+'/'+id+'.wav'}]}}]);assert.equal(bad.recordings[base.id],undefined);assert.equal(bad.overrides[base.id].term,undefined);
 });
+
+import {speakerName,builtinDraft,readSpeaker,speakerPanel,requireSpeaker} from '../public/studio-speaker.js';
+import {BUILTIN_IDS} from '../public/studio-builtin-ids.js';
+test('one saved voice name per language, old APKs receive it on every Studio recording',()=>{
+ const drafts=['wakatobi','wolio'].map((lang,i)=>{
+  const rowId=BUILTIN_IDS[lang];
+  const list=[1,2].map(k=>({id:lang+'-'+k,speaker:'Nama lama',audio_path:rowId+'/'+id+'/'+entries[k].id+'.wav'}));
+  list.push({id:lang+'-3',meaning:'Teks'});
+  const d=builtinDraft(lang,i?'Rani':'  La  Ode  ',list);
+  assert.equal(list[0].speaker,'Nama lama');
+  assert.equal(d.entries[2].speaker,'');
+  assert.equal(readSpeaker(JSON.parse(JSON.stringify(d))),i?'Rani':'La Ode');
+  assert.equal(readSpeaker({entries:d.entries}),d.speaker);
+  assert.ok(d.entries.slice(0,2).every(e=>e.speaker===d.speaker));
+  return {id:rowId,document:d};
+ });
+ const {recordings}=normalizePublished(drafts);
+ assert.equal(Object.keys(recordings).length,4);
+ for(const k of [1,2]){
+  assert.equal(recordings['wakatobi-'+k].speaker,'La Ode');
+  assert.equal(recordings['wolio-'+k].speaker,'Rani');
+ }
+ assert.equal(readSpeaker(builtinDraft('muna','Lina',[])),'Lina');
+ assert.equal(readSpeaker(undefined),'');
+});
+test('new courses share a credit and validate voice identity and pronunciation only for audio',()=>{
+ const d=structuredClone(doc);
+ for(const e of d.entries.slice(0,2)){e.audio_path=id+'/'+e.id+'/'+id+'.wav';e.spoken_term=e.term}
+ assert.match(validateDraft(d)[0],/pengisi suara/);
+ d.speaker='Santi';assert.deepEqual(validateDraft(d),[]);
+ const r=normalizePublished([{id,document:d}]).recordings;
+ assert.deepEqual(Object.values(r).map(a=>a.speaker),['Santi','Santi']);
+ d.entries[0].term='Ganti';assert.match(validateDraft(d)[0],/Rekam ulang/);
+ assert.deepEqual(validateDraft(doc),[]);
+});
+test('missing voice redirects to name before microphone, and name is escaped',()=>{
+ assert.equal(speakerName('Jose\u0301'),'José');
+ assert.equal(speakerName('  \t  '),'');
+ assert.equal((speakerPanel(s=>s.replaceAll('"','&quot;'),'"test"').match(/id="voice-name"/g)||[]).length,1);
+ const input={value:' ',focus(){this.focused=true},scrollIntoView(){}};
+ const prev=globalThis.document;
+ try{
+  globalThis.document={getElementById:()=>input};
+  assert.equal(requireSpeaker(()=>{}),false);assert.equal(input.focused,true);
+  input.value='Ayu';assert.equal(requireSpeaker(()=>{}),true);
+ }finally{if(prev===undefined)delete globalThis.document;else globalThis.document=prev}
+});
