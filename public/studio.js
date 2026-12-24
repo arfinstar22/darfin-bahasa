@@ -1,11 +1,11 @@
 import {speakerPanel,requireSpeaker,speakerName} from './studio-speaker.js';
-import {TEMPLATE,TEMPLATE_COUNT,addTemplate,newEntry,validateDraft} from './studio-template.js';
+import {TEMPLATE,TEMPLATE_COUNT,addTemplate,newEntry,validateDraft,DEFAULT_CATEGORY,resetTemplate} from './studio-template.js';
 import * as api from './studio-api.js';
 import {capture,MAX_SECONDS} from './studio-record.js';
 const $=s=>document.querySelector(s), app=$('#studio'), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const svg=(d)=>'<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
 const mic=svg('M9 4a3 3 0 0 1 6 0v8a3 3 0 0 1-6 0zm-4 8v1a7 7 0 0 0 14 0v-1M12 20v3M8 23h8'),play=svg('m8 5 12 7-12 7z'),x=svg('m6 6 12 12M18 6 6 18'),stop=svg('M6 6h12v12H6z');
-let drafts=[],published=new Map(),active=null,category='',dirty=false,busy=false,recording=null,recordTimer=null,autosaveTimer=null,saving=null,revision=0,toastTimer=null,preview=null;
+let drafts=[],published=new Map(),active=null,category='',dirty=false,busy=false,recording=null,recordTimer=null,autosaveTimer=null,saving=null,revision=0,toastTimer=null,preview=null,draftAction=false,pendingAction=null;
 const doc=()=>active?.document;
 const cats=()=>[...new Set(doc()?.entries?.map(w=>w.category)||[])];
 function toast(message){const t=$('#studio-toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),4500)}
@@ -24,8 +24,8 @@ function updateStats(){
 }
 function touch(){dirty=true;revision++;statusText('Perubahan belum tersimpan');updateStats();clearTimeout(autosaveTimer);autosaveTimer=setTimeout(()=>save().catch(e=>statusText('Gagal menyimpan: '+e.message)),1600)}
 async function save(force=false){
- clearTimeout(autosaveTimer);if(!active)return;
- if(saving){await saving;if(!dirty&&!force)return;}
+ clearTimeout(autosaveTimer);if(!active||draftAction)return;
+ while(saving){await saving;if(draftAction||!active||(!dirty&&!force))return;}
  if(!dirty&&!force)return;
  const target=active,id=target.id,version=revision,data=JSON.parse(JSON.stringify(target.document));
  statusText('Menyimpan draf…');saving=api.saveDraft(id,data);
@@ -50,17 +50,51 @@ function render(){
 function editor(){
  const d=doc(),categories=cats(),current=category||categories[0]||'',pub=published.has(active.id);
  if(!categories.includes(current))category=categories[0]||'';
+ const draftTools=pub?'':'<div class="draft-tools" aria-label="Kelola draf"><button id="reset-template" class="secondary">'+svg('M3 12a9 9 0 1 1 3 6.7M3 4v8h8')+' Mulai ulang template</button><button id="delete-draft" class="danger-outline">'+svg('M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7')+' Hapus draf</button></div>';
  const fields=[['name','Nama bahasa','Contoh: Bahasa Lasalimu',80],['native','Nama dalam bahasa asli (opsional)','Nama lokal',80],['region','Wilayah / asal penutur','Contoh: Buton, Sulawesi Tenggara',120],['variety','Ragam / dialek (opsional)','Contoh: ragam setempat',80]].map(([key,label,ph,max])=>'<div class="field"><label for="field-'+key+'">'+label+'</label><input id="field-'+key+'" data-field="'+key+'" maxlength="'+max+'" placeholder="'+ph+'" value="'+esc(d[key])+'"></div>').join('');
  const categoryButtons=categories.map(c=>'<button type="button" class="category '+(category===c?'active':'')+'" data-category="'+esc(c)+'">'+esc(c)+' · '+d.entries.filter(e=>e.category===c&&e.term.trim()).length+'/'+d.entries.filter(e=>e.category===c).length+'</button>').join('');
  const opts=Object.keys(TEMPLATE).map(c=>'<option value="'+esc(c)+'">'+esc(c)+' ('+TEMPLATE[c].split('|').length+' kata)</option>').join('');
  const words=d.entries.filter(e=>e.category===category).map((e,i)=>'<div class="word-row" data-row="'+esc(e.id)+'"><span class="word-number">'+(i+1)+'</span><input class="word-input meaning" aria-label="Arti Indonesia '+(i+1)+'" data-entry="'+esc(e.id)+'" data-key="meaning" value="'+esc(e.meaning)+'" maxlength="160" placeholder="Arti Indonesia"><input class="word-input translation" aria-label="Padanan bahasa daerah '+esc(e.meaning)+'" data-entry="'+esc(e.id)+'" data-key="term" value="'+esc(e.term)+'" maxlength="160" placeholder="Kata dalam bahasa daerah"><div class="record-actions"><button type="button" class="record-btn '+(e.audio_path?'has-audio':'')+'" data-record="'+esc(e.id)+'" aria-label="'+(e.audio_path?'Rekam ulang':'Rekam')+' '+esc(e.meaning)+'">'+mic+'<span>'+(e.audio_path?'Ulang':'Rekam')+'</span></button>'+(e.audio_path?'<button type="button" class="play-btn" data-play="'+esc(e.id)+'" aria-label="Putar rekaman '+esc(e.meaning)+'">'+play+'</button>':'')+'</div><button type="button" class="remove-btn" data-remove="'+esc(e.id)+'" aria-label="Hapus baris '+esc(e.meaning)+'">'+x+'</button></div>').join('');
- return '<div class="page-head"><div><h1>'+esc(d.name||'Bahasa baru')+'</h1><p>'+ (pub?'Sudah terbit. Perubahan draf tidak tampil sampai dipublikasikan ulang.':'Draf bahasa · hanya admin yang dapat melihat.')+'</p></div><div class="head-buttons"><button id="save" class="secondary">Simpan draf</button><button id="publish" class="primary" disabled>↗ '+(pub?'Publish pembaruan':'Publish bahasa')+'</button></div></div><div class="stats"><div class="stat"><b data-stat="filled">0</b><small>Kata terisi</small></div><div class="stat"><b data-stat="total">0</b><small>Total template</small></div><div class="stat"><b data-stat="voices">0</b><small>Rekaman suara</small></div></div><section class="panel"><div class="panel-head"><div><h2>Identitas bahasa</h2><p>Nama dan wilayah akan tampil di katalog pengguna.</p></div><span class="count-tag">'+(pub?'Terbit':'Draf')+'</span></div><div class="form-grid">'+fields+'</div></section>'+speakerPanel(esc,d.speaker)+'<section class="panel"><div class="panel-head"><div><h2>Template kosakata</h2><p>'+TEMPLATE_COUNT+' kata siap diisi dalam '+Object.keys(TEMPLATE).length+' kategori.</p></div></div><div class="categories">'+categoryButtons+'</div><div class="template-add"><select id="template-select" aria-label="Pilih kategori template">'+opts+'</select><button id="add-template" class="secondary">＋ Tambah kategori</button></div><div class="progress" aria-hidden="true"><span id="completion"></span></div><div class="footer-controls"><span id="complete-label" class="muted"></span><span id="save-status" class="save-info" role="status"></span></div></section><section class="panel"><div class="panel-head"><div><h2>'+esc(category||'Kosakata')+'</h2><p>Masukkan kata daerah dan rekam suara yang benar dari penutur.</p></div>'+(category?'<button id="add-word" class="secondary">＋ Kata baru</button>':'')+'</div><div class="words"><div class="word-header"><span>No.</span><span>Bahasa Indonesia</span><span>Bahasa daerah</span><span>Audio</span><span></span></div>'+words+'</div><div class="notice">Rekam hingga '+MAX_SECONDS+' detik per kata. Mikrofon hanya digunakan setelah tombol Rekam ditekan. Rekaman draf privat; audio yang dipublikasikan dapat didengar semua pengguna.</div></section>';
+ return '<div class="page-head"><div><h1>'+esc(d.name||'Bahasa baru')+'</h1><p>'+ (pub?'Sudah terbit. Perubahan draf tidak tampil sampai dipublikasikan ulang.':'Draf bahasa · hanya admin yang dapat melihat.')+'</p></div><div class="head-buttons"><button id="save" class="secondary">Simpan draf</button><button id="publish" class="primary" disabled>↗ '+(pub?'Publish pembaruan':'Publish bahasa')+'</button></div></div>'+draftTools+'<div class="stats"><div class="stat"><b data-stat="filled">0</b><small>Kata terisi</small></div><div class="stat"><b data-stat="total">0</b><small>Total template</small></div><div class="stat"><b data-stat="voices">0</b><small>Rekaman suara</small></div></div><section class="panel"><div class="panel-head"><div><h2>Identitas bahasa</h2><p>Nama dan wilayah akan tampil di katalog pengguna.</p></div><span class="count-tag">'+(pub?'Terbit':'Draf')+'</span></div><div class="form-grid">'+fields+'</div></section>'+speakerPanel(esc,d.speaker)+'<section class="panel"><div class="panel-head"><div><h2>Template kosakata</h2><p>'+TEMPLATE_COUNT+' kata siap diisi dalam '+Object.keys(TEMPLATE).length+' kategori.</p></div></div><div class="categories">'+categoryButtons+'</div><div class="template-add"><select id="template-select" aria-label="Pilih kategori template">'+opts+'</select><button id="add-template" class="secondary">＋ Tambah kategori</button></div><div class="progress" aria-hidden="true"><span id="completion"></span></div><div class="footer-controls"><span id="complete-label" class="muted"></span><span id="save-status" class="save-info" role="status"></span></div></section><section class="panel"><div class="panel-head"><div><h2>'+esc(category||'Kosakata')+'</h2><p>Masukkan kata daerah dan rekam suara yang benar dari penutur.</p></div>'+(category?'<button id="add-word" class="secondary">＋ Kata baru</button>':'')+'</div><div class="words"><div class="word-header"><span>No.</span><span>Bahasa Indonesia</span><span>Bahasa daerah</span><span>Audio</span><span></span></div>'+words+'</div><div class="notice">Rekam hingga '+MAX_SECONDS+' detik per kata. Mikrofon hanya digunakan setelah tombol Rekam ditekan. Rekaman draf privat; audio yang dipublikasikan dapat didengar semua pengguna.</div></section>';
 }
 async function create(){
  if(busy)return;
- try{await save();const id=crypto.randomUUID();active={id,document:{name:'',native:'',region:'',variety:'',speaker:'',entries:addTemplate([],'Anggota tubuh')},updated_at:new Date().toISOString()};drafts.unshift(active);category='Anggota tubuh';dirty=true;revision++;render();await save(true);$('#field-name').focus();toast('Draf bahasa baru siap diisi.');}catch(e){toast(e.message)}
+ setBusy(true);
+ try{await save();const id=crypto.randomUUID();active={id,document:{name:'',native:'',region:'',variety:'',speaker:'',entries:addTemplate([],DEFAULT_CATEGORY)},updated_at:new Date().toISOString()};drafts.unshift(active);category=DEFAULT_CATEGORY;dirty=true;revision++;render();setBusy(true);await save(true);toast('Draf bahasa baru siap diisi.');}catch(e){toast(e.message)}finally{setBusy(false);$('#field-name')?.focus()}
 }
 function setBusy(value){busy=value;document.querySelectorAll('#studio button,#studio input,#studio select,#signout').forEach(el=>{el.disabled=value});if(!value)updateStats();}
+function askDraftAction(action){
+ if(!active||busy||published.has(active.id)||active.document.builtin_id)return;
+ pendingAction={action,target:active};
+ const reset=action==='reset';
+ $('#draft-action-title').textContent=reset?'Mulai ulang template?':'Hapus draf?';
+ $('#draft-action-summary').textContent=reset
+  ? 'Kosakata, terjemahan dan tautan rekaman dalam draf “'+(doc().name||'Bahasa baru')+'” akan diganti dengan '+TEMPLATE[DEFAULT_CATEGORY].split('|').length+' kata awal kategori '+DEFAULT_CATEGORY+'. Identitas bahasa dan nama pengisi suara tetap tersimpan.'
+  : 'Draf “'+(doc().name||'Bahasa baru')+'” beserta semua isian akan dihapus permanen dari daftar draf. Bahasa lain dan katalog publik tidak berubah.';
+ $('#draft-action-approve').textContent=reset?'Mulai ulang':'Hapus draf';
+ $('#draft-action-confirm').showModal();
+}
+async function applyDraftAction(){
+ const request=pendingAction;pendingAction=null;$('#draft-action-confirm').close();
+ if(!request||busy||active!==request.target||published.has(active.id)||doc().builtin_id)return;
+ const target=active;
+ draftAction=true;setBusy(true);clearTimeout(autosaveTimer);stopPreview();
+ try{
+  // Drain any in-flight upsert before reset or delete, so it cannot recreate an obsolete draf.
+  if(saving)await saving.catch(()=>{});
+  if(request.action==='reset'){
+   const next=resetTemplate(target.document);
+   await api.saveDraft(target.id,next);
+   target.document=next;target.updated_at=new Date().toISOString();category=DEFAULT_CATEGORY;
+  }else{
+   await api.deleteDraft(target.id);
+   drafts=drafts.filter(d=>d!==target);active=drafts[0]||null;category=cats()[0]||'';
+  }
+  revision++;dirty=false;
+  toast(request.action==='reset'?'Template awal dipulihkan dan disimpan.':'Draf berhasil dihapus.');
+ }catch(e){toast('Operasi gagal: '+e.message+' — periksa koneksi atau muat ulang Studio.')}
+ finally{draftAction=false;busy=false;render();$('#signout').disabled=false}
+}
 function findEntry(id){return doc()?.entries.find(e=>e.id===id)}
 async function record(id,button){
  if(recording?.id===id){await finishRecording();return}
@@ -81,7 +115,7 @@ async function finishRecording(){
 }
 async function previewRecording(id){
  const entry=findEntry(id);if(!entry?.audio_path||busy)return;
- stopPreview();try{const blob=await api.draftRecording(entry.audio_path),url=URL.createObjectURL(blob);preview=new Audio(url);const a=preview;a.onended=a.onerror=()=>URL.revokeObjectURL(url);await a.play();toast('Memutar rekaman penutur.');}catch(e){toast(e.message)}
+ stopPreview();try{const blob=await api.draftRecording(entry.audio_path);if(busy||findEntry(id)!==entry)return;const url=URL.createObjectURL(blob);preview=new Audio(url);const a=preview;a.onended=a.onerror=()=>URL.revokeObjectURL(url);await a.play();toast('Memutar rekaman penutur.');}catch(e){toast(e.message)}
 }
 function askPublish(){
  if(!active||busy)return;
@@ -118,9 +152,11 @@ app.addEventListener('click',async e=>{
   if(b.dataset.record){await record(b.dataset.record,b);return}
   if(busy)return;
   if(b.id==='new-language'||b.id==='empty-new'){await create();return}
-  if(b.dataset.draft){await save();stopPreview();active=drafts.find(d=>d.id===b.dataset.draft);category=cats()[0]||'';dirty=false;render();return}
-  if(b.id==='save'){await save(true);toast('Draf disimpan.');return}
+  if(b.dataset.draft){setBusy(true);try{await save();stopPreview();active=drafts.find(d=>d.id===b.dataset.draft);category=cats()[0]||'';dirty=false;render()}finally{setBusy(false)}return}
+  if(b.id==='save'){setBusy(true);try{await save(true);toast('Draf disimpan.')}finally{setBusy(false)}return}
   if(b.id==='publish'){askPublish();return}
+  if(b.id==='reset-template'){askDraftAction('reset');return}
+  if(b.id==='delete-draft'){askDraftAction('delete');return}
   if(b.id==='add-template'){const c=$('#template-select').value;const updated=addTemplate(doc().entries,c);if(updated.length>400){toast('Maksimal 400 kata per bahasa.');return}doc().entries=updated;category=c;touch();render();return}
   if(b.dataset.category){stopPreview();category=b.dataset.category;render();return}
   if(b.id==='add-word'){if(doc().entries.length>=400){toast('Maksimal 400 kata.');return}doc().entries.push(newEntry(category));touch();render();document.querySelector('.word-row:last-child .meaning')?.focus();return}
@@ -128,9 +164,12 @@ app.addEventListener('click',async e=>{
   if(b.dataset.remove){const item=findEntry(b.dataset.remove);if(item?.term?.trim()||item?.audio_path){if(!window.confirm('Hapus baris ini dari draf? Versi terbit tidak berubah sampai dipublikasikan ulang.'))return}doc().entries=doc().entries.filter(w=>w.id!==b.dataset.remove);category=cats().includes(category)?category:cats()[0]||'';touch();render();return}
  }catch(err){toast(err.message);b.disabled=false}
 });
+$('#draft-action-approve').addEventListener('click',applyDraftAction);
+$('#draft-action-cancel').addEventListener('click',()=>$('#draft-action-confirm').close());
+$('#draft-action-confirm').addEventListener('close',()=>{pendingAction=null});
 $('#consent').addEventListener('change',()=>$('#publish-approve').disabled=!$('#consent').checked);
 $('#publish-approve').addEventListener('click',publish);$('#publish-cancel').addEventListener('click',()=>$('#publish-confirm').close());
-$('#signout').addEventListener('click',async()=>{if(busy)return;try{await save();stopPreview();await api.logout();active=null;drafts=[];renderLogin()}catch(e){toast('Simpan draf dahulu: '+e.message)}});
+$('#signout').addEventListener('click',async()=>{if(busy)return;setBusy(true);try{await save();stopPreview();await api.logout();active=null;drafts=[];renderLogin()}catch(e){toast('Simpan draf dahulu: '+e.message)}finally{setBusy(false)}});
 window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue='';}});window.addEventListener('pagehide',()=>{recording?.cap.cancel();stopPreview()});
 (async()=>{
  const hash=location.hash;
@@ -138,3 +177,4 @@ window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.
  if(api.signedIn()){try{await load();return}catch(e){renderLogin();status('Sesi perlu masuk ulang: '+e.message,true);return}}
  renderLogin();
 })();
+

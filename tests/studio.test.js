@@ -108,3 +108,47 @@ test('Studio only supports existing admin login and password recovery',async()=>
  assert.match(api,/verifyAdmin/);
  assert.match(api,/function resetPassword/);
 });
+
+
+test('reset vocabulary restores exactly the new-draft template and preserves identity',async()=>{
+ const {resetTemplate,DEFAULT_CATEGORY}=await import('../public/studio-template.js');
+ const original={name:'Bahasa uji',native:'Nama lokal',region:'Buton',variety:'Ragam',speaker:'Penutur',entries:[{...entries[0],audio_path:'old.wav'}]};
+ const reset=resetTemplate(original);
+ assert.deepEqual({...reset,entries:original.entries},original);
+ assert.equal(reset.entries.length,TEMPLATE[DEFAULT_CATEGORY].split('|').length);
+ assert.ok(reset.entries.every(e=>e.category===DEFAULT_CATEGORY&&e.meaning&&e.term===''&&e.audio_path===''));
+ assert.equal(original.entries[0].audio_path,'old.wav');
+ assert.equal(resetTemplate({...original,entries:[]}).entries.length,reset.entries.length);
+ assert.equal(new Set(reset.entries.map(e=>e.id)).size,reset.entries.length);
+});
+test('delete draft only targets one custom UUID and requires a server acknowledgement',async()=>{
+ const prevFetch=globalThis.fetch,prevStorage=globalThis.localStorage;
+ let calls=[];
+ try{
+  globalThis.localStorage={getItem:()=>JSON.stringify({access_token:'fixture-token',refresh_token:'fixture-refresh',expires_at:Math.floor(Date.now()/1000)+3600})};
+  let rows=[{id}];
+  globalThis.fetch=async(url,opts)=>{calls.push({url,opts});return new Response(JSON.stringify(rows),{headers:{'Content-Type':'application/json'}})};
+  const {deleteDraft}=await import('../public/studio-api.js?delete-fixture');
+  await deleteDraft(id);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].url,SUPABASE_URL+'/rest/v1/dl_studio_drafts?id=eq.'+id+'&document->>builtin_id=is.null&select=id');
+  assert.equal(calls[0].opts.method,'DELETE');
+  assert.equal(calls[0].opts.headers.Authorization,'Bearer fixture-token');
+  assert.equal(calls[0].opts.headers.Prefer,'return=representation');
+  await assert.rejects(deleteDraft('bad&all=true'),/ID draf/);
+  assert.equal(calls.length,1);
+  rows=[];await assert.rejects(deleteDraft(id),/tidak mengonfirmasi/);
+  globalThis.fetch=async()=>new Response(JSON.stringify({message:'Tidak diizinkan'}),{status:403,headers:{'Content-Type':'application/json'}});
+  await assert.rejects(deleteDraft(id),/Tidak diizinkan/);
+ }finally{globalThis.fetch=prevFetch;if(prevStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=prevStorage}
+});
+test('draft actions expose explicit cancellation, exclude published drafts and drain writes',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const ui=await readFile(new URL('../public/studio.js',import.meta.url),'utf8');
+ const html=await readFile(new URL('../public/studio.html',import.meta.url),'utf8');
+ assert.match(ui,/draftTools=pub\?'':/);
+ assert.match(ui,/published\.has\(active\.id\)/);
+ assert.match(ui,/if\(saving\)await saving\.catch/);
+ assert.match(ui,/await api\.deleteDraft\(target\.id\);\s*drafts=drafts\.filter/);
+ assert.match(html,/id="draft-action-cancel"[^>]*autofocus/);
+});
