@@ -57,3 +57,9 @@ button svg,.top img{flex:none;display:block}
 .danger{background:#a72f35;color:#fff;border:1px solid #a72f35}
 .template-hint{font-size:12px;color:var(--muted);margin:4px 0 12px}
 @media(max-width:720px){.template-tools button{flex:1 1 100%}.head-buttons #delete-draft{flex:1 1 100%}}
+
+/* Countdown is visually distinct from the red active recording. */
+.record-btn.countdown{background:#fef1cd!important;color:#775211!important;border-color:#e9c974!important;display:flex;align-items:center;justify-content:center;gap:6px}
+.record-btn.countdown strong{font-variant-numeric:tabular-nums;font-size:21px;line-height:1;animation:record-ready .25s ease-out}
+.record-btn.countdown span{font-size:11px;white-space:normal}
+@keyframes record-ready{from{transform:scale(.8);opacity:.5}to{transform:scale(1);opacity:1}}

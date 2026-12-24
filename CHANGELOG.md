@@ -2,6 +2,9 @@
 
 Riwayat ringkas berdasarkan repo dan percakapan pengembangan; bukan klaim bahwa semua versi historis masih didistribusikan.
 
+## Studio — countdown rekaman
+- Countdown 3 detik setelah mikrofon/worklet siap, sebelum pengambilan klip, pada Studio dan Studio Library; dapat dibatalkan. Pemangkasan hening awal/akhir konservatif, padding, penolakan rekaman tanpa bunyi terdeteksi; WAV/limit 12 detik tetap.
+
 ## Studio — pengelolaan draf
 - Pulihkan template yang hilang tanpa menimpa kosakata atau audio; mulai ulang ke template awal dengan konfirmasi; hapus draf belum terbit dengan konfirmasi dan acknowledgment server. Tidak ada perubahan schema atau katalog learner.
 

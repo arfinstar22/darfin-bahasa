@@ -6,7 +6,7 @@ import {capture,MAX_SECONDS} from './studio-record.js';
 const $=s=>document.querySelector(s), root=$('#library'), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const svg=(path)=>'<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
 const mic=svg('M9 4a3 3 0 0 1 6 0v8a3 3 0 0 1-6 0zm-4 8v1a7 7 0 0 0 14 0v-1M12 20v3M8 23h8'),play=svg('m8 5 12 7-12 7z');
-let speaker='',catalog=[],drafts=new Map(),live=new Map(),language=null,changes=new Map(),query='',category='',filter='all',page=0,dirty=false,busy=false,timer=null,saving=null,revision=0,recording=null,recTimer=null,preview=null,previewUrl='',toastTimer;
+let speaker='',catalog=[],drafts=new Map(),live=new Map(),language=null,changes=new Map(),query='',category='',filter='all',page=0,dirty=false,busy=false,timer=null,saving=null,revision=0,recording=null,preparing=null,recTimer=null,preview=null,previewUrl='',toastTimer;
 const PAGE=25;
 const id=()=>BUILTIN_IDS[language.id];
 const rows=()=>language.items.map(card=>({base:card,patch:changes.get(card.id)||{},card:applyBuiltinPatch(card,changes.get(card.id))}));
@@ -29,7 +29,7 @@ async function save(force=false){
 function setLanguage(lang){language=catalog.find(l=>l.id===lang);if(!language)return;const d=drafts.get(lang)||live.get(lang);speaker=readSpeaker(d);changes=new Map((d?.entries||[]).map(e=>[e.id,{...e}]));query='';category='';filter='all';page=0;dirty=false;render()}
 function render(){
  const opts=g=>catalog.filter(l=>l.group===g).map(l=>'<option value="'+esc(l.id)+'" '+(l.id===language.id?'selected':'')+'>'+esc(l.name)+' · '+l.items.length+' kata</option>').join('');
- root.innerHTML='<div class="library-wrap"><div class="page-head"><div><h1>Materi yang sudah terbit</h1><p>Perbarui kosakata dan tambahkan rekaman penutur tanpa membuat kelas duplikat.</p></div><a class="secondary library-link" href="./studio.html">＋ Bahasa baru</a></div><section class="panel library-toolbar"><div class="field"><label for="lib-language">Bahasa</label><select id="lib-language"><optgroup label="Bahasa daerah">'+opts('Nusantara')+'</optgroup><optgroup label="Bahasa dunia">'+opts('Dunia')+'</optgroup></select></div><div class="head-buttons"><button id="lib-save" class="secondary">Simpan draf</button><button id="lib-publish" class="primary">↗ Publish perubahan</button></div></section><div class="stats" id="lib-stats"></div>'+speakerPanel(esc,speaker,language.group==='Nusantara')+'<section class="panel"><div class="panel-head"><div><h2>'+esc(language.name)+'</h2><p>Rekam kata bersama penutur asli. Materi lama tetap tersedia sampai perubahan diterbitkan.</p></div><span id="library-status" role="status" class="save-info">'+(dirty?'Belum tersimpan':'Draf tersimpan')+'</span></div><div class="library-filters"><input id="lib-search" class="word-input" type="search" placeholder="Cari kata, arti, atau dialek…" value="'+esc(query)+'"><select id="lib-category"><option value="">Semua kategori</option>'+[...new Set(language.items.map(c=>c.category))].map(c=>'<option '+(c===category?'selected':'')+' value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select><select id="lib-filter"><option value="all">Semua audio</option><option value="missing">Belum ada rekaman penutur</option><option value="recorded">Sudah ada rekaman penutur</option></select></div><div id="lib-rows"></div><div class="notice">Rekam hingga '+MAX_SECONDS+' detik. Audio tersimpan privat di draf; klik Publish untuk menjadikannya publik. Koreksi ejaan harus diikuti rekaman baru agar suara tetap sesuai.</div></section></div>';
+ root.innerHTML='<div class="library-wrap"><div class="page-head"><div><h1>Materi yang sudah terbit</h1><p>Perbarui kosakata dan tambahkan rekaman penutur tanpa membuat kelas duplikat.</p></div><a class="secondary library-link" href="./studio.html">＋ Bahasa baru</a></div><section class="panel library-toolbar"><div class="field"><label for="lib-language">Bahasa</label><select id="lib-language"><optgroup label="Bahasa daerah">'+opts('Nusantara')+'</optgroup><optgroup label="Bahasa dunia">'+opts('Dunia')+'</optgroup></select></div><div class="head-buttons"><button id="lib-save" class="secondary">Simpan draf</button><button id="lib-publish" class="primary">↗ Publish perubahan</button></div></section><div class="stats" id="lib-stats"></div>'+speakerPanel(esc,speaker,language.group==='Nusantara')+'<section class="panel"><div class="panel-head"><div><h2>'+esc(language.name)+'</h2><p>Rekam kata bersama penutur asli. Materi lama tetap tersedia sampai perubahan diterbitkan.</p></div><span id="library-status" role="status" class="save-info">'+(dirty?'Belum tersimpan':'Draf tersimpan')+'</span></div><div class="library-filters"><input id="lib-search" class="word-input" type="search" placeholder="Cari kata, arti, atau dialek…" value="'+esc(query)+'"><select id="lib-category"><option value="">Semua kategori</option>'+[...new Set(language.items.map(c=>c.category))].map(c=>'<option '+(c===category?'selected':'')+' value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select><select id="lib-filter"><option value="all">Semua audio</option><option value="missing">Belum ada rekaman penutur</option><option value="recorded">Sudah ada rekaman penutur</option></select></div><div id="lib-rows"></div><div class="notice">Hitung mundur 3 detik, lalu bicara saat tombol berubah merah. Rekam hingga '+MAX_SECONDS+' detik. Audio tersimpan privat di draf; klik Publish untuk menjadikannya publik. Koreksi ejaan harus diikuti rekaman baru agar suara tetap sesuai.</div></section></div>';
  $('#lib-filter').value=filter;renderList();
 }
 function renderList(){
@@ -51,11 +51,16 @@ root.addEventListener('change',async e=>{if(busy)return;const t=e.target;
 });
 async function record(cid,button){
  if(recording?.id===cid){await finishRecording();return}
+ if(preparing?.id===cid){preparing.controller.abort();button.disabled=true;return}
  if(busy)return;
  if(!requireSpeaker(toast))return;
  stopPreview();setBusy(true);button.disabled=false;button.textContent='Menyiapkan…';
- try{const cap=await capture();recording={id:cid,cap,button,start:Date.now()};button.classList.add('recording');recTimer=setInterval(()=>{if(!recording)return;const sec=Math.floor((Date.now()-recording.start)/1000);button.textContent='■ '+sec+' dtk';if(sec>=MAX_SECONDS)finishRecording()},250)}
- catch(e){setBusy(false);toast('Mikrofon: '+e.message)}
+ try{const controller=new AbortController();preparing={id:cid,controller};
+  const cap=await capture({signal:controller.signal,onCountdown:n=>{
+   preparing.counting=true;if(document.hidden){preparing.controller.abort();return}button.classList.add('countdown');button.setAttribute('aria-live','polite');button.innerHTML='<strong>'+n+'</strong><span>Siap · batal</span>';
+  }});
+  preparing=null;button.classList.remove('countdown');button.removeAttribute('aria-live');recording={id:cid,cap,button,start:Date.now()};button.classList.add('recording');button.textContent='● Bicara sekarang';recTimer=setInterval(()=>{if(!recording)return;const sec=Math.floor((Date.now()-recording.start)/1000);button.textContent=sec<2?'● Bicara sekarang':'■ '+sec+' dtk';if(sec>=MAX_SECONDS)finishRecording()},250)}
+ catch(e){preparing=null;setBusy(false);toast(e.name==='AbortError'?'Perekaman dibatalkan.':'Mikrofon: '+e.message)}
 }
 async function finishRecording(){
  const r=recording;if(!r)return;recording=null;clearInterval(recTimer);r.button.disabled=true;r.button.textContent='Mengunggah…';
@@ -80,7 +85,8 @@ $('#publish-approve').addEventListener('click',async()=>{if(!$('#consent').check
  catch(e){toast('Publish gagal: '+e.message)}finally{setBusy(false)}
 });
 window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}});
-window.addEventListener('pagehide',()=>{recording?.cap.cancel();stopPreview()});
+window.addEventListener('pagehide',()=>{preparing?.controller.abort();recording?.cap.cancel();clearInterval(recTimer);stopPreview()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&preparing?.counting)preparing.controller.abort()});
 (async()=>{try{if(!api.signedIn()||!await api.verifyAdmin()){root.innerHTML='<section class="panel empty"><h1>Masuk sebagai admin</h1><a class="primary library-link" href="./studio.html">Masuk ke Studio</a></section>';return}
  const [data,d,p]=await Promise.all([loadBuiltinCatalog(),api.loadDrafts(),api.loadBuiltinPublished()]);catalog=data;for(const x of d){if(x.document?.builtin_id)drafts.set(x.document.builtin_id,x.document)}for(const x of p){if(x.document?.builtin_id)live.set(x.document.builtin_id,x.document)}
  setLanguage('wakatobi');

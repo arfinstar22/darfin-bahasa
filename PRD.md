@@ -45,7 +45,7 @@ Tidak ada pendaftaran pengguna pelajar, akun kontributor publik, forum, role edi
 | FR-12 | Bahasa baru | form identitas, kategori 270 prompt/14 kategori, input term/arti, simpan draf otomatis, add custom word | Ada |
 | FR-13 | Materi bawaan | pilih 31 bahasa, filter kata/kategori/status rekaman; edit sparse tanpa menduplikasi bahasa atau ID | Ada |
 | FR-14 | Kredit dan nama | nama satu kali per bahasa, wajib bila mau merekam; tersimpan lintas sesi; kredit rekaman Studio Nusantara | Ada |
-| FR-15 | Perekaman | izin mikrofon HTTPS, batas 12 detik, WAV mono, stop, preview, rekam ulang, simpan privat | Ada; mic fisik perlu QA |
+| FR-15 | Perekaman | izin mikrofon HTTPS, countdown 3 detik dapat dibatalkan, batas 12 detik aktif, trim hening tepi konservatif, WAV mono, stop, preview, rekam ulang, simpan privat | Ada; mic fisik perlu QA |
 | FR-16 | Publish bahasa baru | min 8 maks 400 entri, semua baris terisi, min 8 term/arti berbeda, consent dan file valid | Ada |
 | FR-17 | Publish overlay | sampai 2.000 patch, satu audio/arti dapat diterbitkan; koreksi term harus diikuti rekaman yang cocok | Ada |
 | FR-18 | Sinkronisasi | web dan Android membaca public published; kesalahan jaringan tidak menghapus katalog; ID stabil | Ada |

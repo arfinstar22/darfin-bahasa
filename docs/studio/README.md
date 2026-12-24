@@ -104,3 +104,6 @@ Katalog publik otomatis disinkronkan oleh web/PWA dan Android. Kuis pilihan gand
 - **Kembalikan template** menambahkan prompt dari 14 kategori yang hilang kembali (total 270 prompt standar), tanpa mengubah entri yang masih ada, ID, terjemahan, atau rekaman. Maksimum 400 entri tetap berlaku.
 - **Mulai ulang dari awal** mengembalikan daftar ke 22 prompt Anggota tubuh seperti draf baru, setelah konfirmasi. Identitas bahasa dan nama penutur tetap dipertahankan; kosakata, terjemahan dan referensi rekaman draf diganti. Versi publik tidak diubah.
 - **Hapus draf** hanya tersedia untuk bahasa belum terbit. Konfirmasi, hentikan autosave, tunggu write aktif, lalu DELETE tepat satu ID draf dengan token admin. UI baru menghilangkan draf setelah server mengonfirmasi. Draf yang sudah terbit dipertahankan untuk pengeditan berikutnya. Tidak menghapus katalog publik atau file audio; pembersihan audio tak terpakai memerlukan kebijakan terpisah.
+
+## Perekaman dengan countdown
+Tekan Rekam → tunggu mikrofon siap/izin → hitungan mundur 3–2–1 → tombol merah Bicara sekarang. Ketuk tombol saat countdown untuk membatalkan, saat merekam untuk berhenti; otomatis stop setelah 12 detik aktif. Hening awal/akhir dipangkas secara konservatif, jeda internal tetap ada. Simpan hanya setelah validasi suara dan encoding; rekaman lama tetap ada jika proses gagal. Preview sebelum publish.

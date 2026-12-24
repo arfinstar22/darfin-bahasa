@@ -25,3 +25,10 @@
   Cache-Control: no-store
 /studio-api.js
   Cache-Control: no-store
+
+/studio-record.js
+  Cache-Control: no-store
+/studio-library.js
+  Cache-Control: no-store
+/studio-worklet.js
+  Cache-Control: no-store
