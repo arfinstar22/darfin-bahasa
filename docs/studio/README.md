@@ -99,3 +99,8 @@ Supabase Free tidak unlimited. Satu clip maksimal ~375 KiB, dua copy setelah pub
 
 ## Setelah publish bahasa baru
 Katalog publik otomatis disinkronkan oleh web/PWA dan Android. Kuis pilihan ganda serta latihan ketik yang memenuhi syarat menggunakan term/arti dari entri; listening hanya tersedia jika ada audio valid yang dapat dimainkan. Kelas valid minimal 8 entri, 8 term dan 8 arti berbeda. Mulai source 4.8.0, perangkat learner menampilkan pengumuman Wowo satu kali per ID kelas baru di Beranda/katalog setelah sinkronisasi sukses. Pembaruan kelas yang sama atau overlay bahasa bawaan tidak memicu pengumuman lagi. Tidak perlu membuat soal secara manual maupun build ulang APK setiap kali menerbitkan bahasa (pengguna APK lama perlu sekali update untuk fitur pengumuman).
+
+## Pemulihan template dan penghapusan draf
+- **Kembalikan template** menambahkan prompt dari 14 kategori yang hilang kembali (total 270 prompt standar), tanpa mengubah entri yang masih ada, ID, terjemahan, atau rekaman. Maksimum 400 entri tetap berlaku.
+- **Mulai ulang dari awal** mengembalikan daftar ke 22 prompt Anggota tubuh seperti draf baru, setelah konfirmasi. Identitas bahasa dan nama penutur tetap dipertahankan; kosakata, terjemahan dan referensi rekaman draf diganti. Versi publik tidak diubah.
+- **Hapus draf** hanya tersedia untuk bahasa belum terbit. Konfirmasi, hentikan autosave, tunggu write aktif, lalu DELETE tepat satu ID draf dengan token admin. UI baru menghilangkan draf setelah server mengonfirmasi. Draf yang sudah terbit dipertahankan untuk pengeditan berikutnya. Tidak menghapus katalog publik atau file audio; pembersihan audio tak terpakai memerlukan kebijakan terpisah.

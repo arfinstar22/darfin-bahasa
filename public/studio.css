@@ -48,3 +48,12 @@ button svg,.top img{flex:none;display:block}
  .brand span{font-size:14px}
  .top-actions button{padding:7px}
 }
+
+/* Restore/reset tools remain reachable on small phones. */
+.template-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+.template-tools button,.danger-outline,.danger{min-height:44px;border-radius:12px;font-weight:650;padding:10px 14px}
+.danger-outline{background:transparent;color:#a72f35;border:1px solid #e6baba}
+.danger-outline:hover{background:#fbecec}
+.danger{background:#a72f35;color:#fff;border:1px solid #a72f35}
+.template-hint{font-size:12px;color:var(--muted);margin:4px 0 12px}
+@media(max-width:720px){.template-tools button{flex:1 1 100%}.head-buttons #delete-draft{flex:1 1 100%}}

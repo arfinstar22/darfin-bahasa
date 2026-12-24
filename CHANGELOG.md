@@ -2,6 +2,9 @@
 
 Riwayat ringkas berdasarkan repo dan percakapan pengembangan; bukan klaim bahwa semua versi historis masih didistribusikan.
 
+## Studio — pengelolaan draf
+- Pulihkan template yang hilang tanpa menimpa kosakata atau audio; mulai ulang ke template awal dengan konfirmasi; hapus draf belum terbit dengan konfirmasi dan acknowledgment server. Tidak ada perubahan schema atau katalog learner.
+
 ## 4.8.0 — pengumuman bahasa baru
 - Web/PWA dan Android native menampilkan pengumuman Wowo untuk kelas Studio baru yang valid setelah sinkronisasi publik sukses; satu kali per ID bahasa, per profil browser/per instalasi.
 - Beberapa bahasa baru digabung dalam satu dialog, dengan Lihat bahasa dan Nanti saja. Tidak mengganggu kuis; koreksi, rekaman tambahan dan overlay bahasa bawaan tidak mengulang dialog.

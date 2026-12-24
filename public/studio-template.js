@@ -21,6 +21,11 @@ export function addTemplate(entries,category){
  const existing=new Set(entries.filter(e=>e.category===category).map(e=>e.meaning));
  return [...entries,...(TEMPLATE[category]||'').split('|').filter(x=>x&&!existing.has(x)).map(x=>newEntry(category,x))];
 }
+// Restore missing prompts without touching existing IDs, translations or audio.
+export function restoreTemplate(entries){
+ return Object.keys(TEMPLATE).reduce((all,category)=>addTemplate(all,category),entries);
+}
+export const initialTemplate=()=>addTemplate([],'Anggota tubuh');
 const clean=s=>String(s||'').trim().toLowerCase().normalize('NFKC');
 export function validateDraft(doc){
  const entries=doc.entries||[];

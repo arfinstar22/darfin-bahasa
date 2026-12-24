@@ -51,6 +51,7 @@ Tidak ada pendaftaran pengguna pelajar, akun kontributor publik, forum, role edi
 | FR-18 | Sinkronisasi | web dan Android membaca public published; kesalahan jaringan tidak menghapus katalog; ID stabil | Ada |
 | FR-19 | Keamanan | RLS, role dan storage policy mencegah pengguna biasa menulis draf/publikasi; private credentials tidak tersebar | Ada, perlu audit berkala |
 | FR-20 | Pengumuman bahasa baru | Dialog Wowo setelah sinkronisasi berhasil, ID Studio valid belum dilihat, gabungkan beberapa bahasa, aksi katalog/tutup, tidak saat latihan; simpan acknowledgement lokal; edit atau overlay tidak memicu ulang | Source 4.8.0; verifikasi rilis via CI |
+| FR-21 | Pengelolaan draf | Pulihkan 270 prompt tanpa menimpa isian; reset ke 22 prompt awal dan hapus draf belum terbit dengan konfirmasi, hanya admin; katalog publik tidak berubah | Ada |
 
 ## 5. UX dan nonfungsional
 

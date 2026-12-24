@@ -39,3 +39,6 @@ Catat hasil yang benar-benar teramati, link commit/run/release, tanggal, apa yan
 
 ## Perubahan source 4.8.0 (24 Desember 2026 WITA)
 Pengumuman satu kali untuk ID bahasa baru Studio di Web/PWA dan Android; teks dan Wowo, aksi katalog / Nanti saja, penyimpanan lokal; tidak untuk overlay atau koreksi. Tidak ada perubahan database. Source telah diperbarui; deployment Cloudflare dan APK resmi harus diperiksa pada commit/rilis terbaru. Jangan menganggap nomor versi source sebagai bukti publikasi APK. 
+
+## Studio: pemulihan dan penghapusan draf
+Rilis Android v4.8.0-b33 berhasil (build, signature, uji upgrade/native UI dan publish: [run 51484293936](https://github.com/arfinstar22/darfin-bahasa/actions/runs/51484293936)). Perubahan Studio berikutnya menyediakan pemulihan template, reset dan hapus draf belum terbit. Penghapusan tidak menyentuh publikasi atau storage audio. Uji fixture lokal, bukan draf produksi.
