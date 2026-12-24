@@ -21,6 +21,11 @@ export function addTemplate(entries,category){
  const existing=new Set(entries.filter(e=>e.category===category).map(e=>e.meaning));
  return [...entries,...(TEMPLATE[category]||'').split('|').filter(x=>x&&!existing.has(x)).map(x=>newEntry(category,x))];
 }
+// Reset only vocabulary; preserve the draft identity and speaker credit.
+export const DEFAULT_CATEGORY='Anggota tubuh';
+export function resetTemplate(document){
+ return {...document,entries:addTemplate([],DEFAULT_CATEGORY)};
+}
 const clean=s=>String(s||'').trim().toLowerCase().normalize('NFKC');
 export function validateDraft(doc){
  const entries=doc.entries||[];
@@ -34,3 +39,4 @@ export function validateDraft(doc){
  if(new Set(entries.map(e=>clean(e.term)).filter(Boolean)).size<8||new Set(entries.map(e=>clean(e.meaning)).filter(Boolean)).size<8)problems.push('Diperlukan minimal 8 kata dan arti berbeda untuk latihan.');
  return problems;
 }
+

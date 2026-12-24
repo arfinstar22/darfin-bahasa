@@ -48,3 +48,13 @@ button svg,.top img{flex:none;display:block}
  .brand span{font-size:14px}
  .top-actions button{padding:7px}
 }
+
+
+/* Draft-only actions: separated from publication and easy to tap on mobile. */
+.draft-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.draft-tools button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px}
+.danger-outline{color:var(--red);background:transparent;border-color:var(--red)}
+.danger-solid{background:#a72f35;color:#fff;border-color:#a72f35}
+#draft-action-confirm .dialog-body{display:grid;gap:10px}
+#draft-action-confirm .dialog-actions{margin-top:5px;flex-wrap:wrap}
+@media(max-width:720px){.draft-tools button{flex:1 1 auto;padding:9px 10px}.draft-tools{width:100%}}

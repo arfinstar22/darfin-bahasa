@@ -39,3 +39,9 @@ Catat hasil yang benar-benar teramati, link commit/run/release, tanggal, apa yan
 
 ## Perubahan source 4.8.0 (24 Desember 2026 WITA)
 Pengumuman satu kali untuk ID bahasa baru Studio di Web/PWA dan Android; teks dan Wowo, aksi katalog / Nanti saja, penyimpanan lokal; tidak untuk overlay atau koreksi. Tidak ada perubahan database. Source telah diperbarui; deployment Cloudflare dan APK resmi harus diperiksa pada commit/rilis terbaru. Jangan menganggap nomor versi source sebagai bukti publikasi APK. 
+
+
+## Studio: pengelolaan draf (24 Desember 2026 WITA)
+Pada source Studio, draf belum terbit dapat direset ke 22 prompt awal (identitas dan penutur tetap) atau dihapus setelah konfirmasi. Operasi menunggu upsert aktif, menggunakan RLS yang sudah ada dan tidak menghapus file audio maupun katalog publik. Tidak memerlukan migrasi DB atau build APK. Verifikasi deployment Pages dan uji dengan akun admin nyata terpisah dari tes fixture.
+
+Validasi lokal perubahan: 13/13 tes Studio lulus; 46/48 tes keseluruhan lulus pada salinan teks. Dua tes audio dan build aset tidak dapat diselesaikan lokal karena file MP3/PNG binary tidak tersedia pada salinan connector. CI checkout lengkap perlu diperiksa.

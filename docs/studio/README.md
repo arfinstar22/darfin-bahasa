@@ -18,6 +18,8 @@ Akun admin sudah aktif. Pada 24 Desember 2026, login email enabled, confirm emai
 ## 3. Workflow bahasa baru
 1. Studio → Bahasa baru. Identitas nama (2–80 karakter), native name opsional, region (2–120), ragam/dialek, nama pengisi suara.
 2. Default kategori Anggota tubuh. Template 14 kategori, 270 prompt Indonesia; isi term bahasa daerah dari penutur. Bisa tambah kategori, kata manual atau hapus baris tak diperlukan. Jangan mengarang terjemahan.
+   - **Mulai ulang template** (draf belum terbit): konfirmasi mengganti semua entri dengan 22 prompt awal Anggota tubuh, mempertahankan UUID draf, identitas bahasa dan nama penutur. Kategori lain dapat ditambahkan kembali.
+   - **Hapus draf** (draf belum terbit): konfirmasi menghapus satu row draf privat dari cloud. Tidak menghapus kelas lain, overlay atau versi publik. Tombol destruktif tidak tampil untuk kelas terbit. Operasi menunggu autosave aktif selesai; UI berubah setelah respons server sukses. File audio lama tidak dihapus otomatis untuk menghindari kehilangan aset yang masih dirujuk.
 3. Isi semua baris yang dipilih, minimal 8 dan maksimal 400 entri, minimal 8 term dan arti berbeda. Teks valid dan kategori tidak kosong. Audio opsional, tapi sebelum rekam wajib isi nama. Kata tanpa suara tetap berguna untuk kamus/terjemahan.
 4. Rekam, putar, rekam ulang sesuai kebutuhan, simpan. Draf privat. Jangan mengubah ejaan setelah merekam tanpa rekam ulang. UI mengecek spoken_term untuk rekaman baru.
 5. Publish dengan consent; bahasa baru tampil dalam kelompok Nusantara setelah sync. Edit draf yang sama dan publish ulang untuk update tanpa ID baru. Jangan buat kelas duplikat sebagai cara memperbaiki kelas bawaan.
@@ -99,3 +101,4 @@ Supabase Free tidak unlimited. Satu clip maksimal ~375 KiB, dua copy setelah pub
 
 ## Setelah publish bahasa baru
 Katalog publik otomatis disinkronkan oleh web/PWA dan Android. Kuis pilihan ganda serta latihan ketik yang memenuhi syarat menggunakan term/arti dari entri; listening hanya tersedia jika ada audio valid yang dapat dimainkan. Kelas valid minimal 8 entri, 8 term dan 8 arti berbeda. Mulai source 4.8.0, perangkat learner menampilkan pengumuman Wowo satu kali per ID kelas baru di Beranda/katalog setelah sinkronisasi sukses. Pembaruan kelas yang sama atau overlay bahasa bawaan tidak memicu pengumuman lagi. Tidak perlu membuat soal secara manual maupun build ulang APK setiap kali menerbitkan bahasa (pengguna APK lama perlu sekali update untuk fitur pengumuman).
+

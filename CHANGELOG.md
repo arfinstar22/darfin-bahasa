@@ -2,6 +2,9 @@
 
 Riwayat ringkas berdasarkan repo dan percakapan pengembangan; bukan klaim bahwa semua versi historis masih didistribusikan.
 
+## Studio — pengelolaan draf (24 Desember 2026 WITA)
+- Tombol Mulai ulang template dan Hapus draf pada bahasa baru yang belum terbit. Konfirmasi, pemulihan template awal, dan penghapusan satu draf cloud setelah autosave selesai. Identitas/penutur dipertahankan saat reset; publik dan file audio tidak dihapus. Tidak perlu migrasi atau APK baru.
+
 ## 4.8.0 — pengumuman bahasa baru
 - Web/PWA dan Android native menampilkan pengumuman Wowo untuk kelas Studio baru yang valid setelah sinkronisasi publik sukses; satu kali per ID bahasa, per profil browser/per instalasi.
 - Beberapa bahasa baru digabung dalam satu dialog, dengan Lihat bahasa dan Nanti saja. Tidak mengganggu kuis; koreksi, rekaman tambahan dan overlay bahasa bawaan tidak mengulang dialog.
@@ -34,3 +37,4 @@ Riwayat ringkas berdasarkan repo dan percakapan pengembangan; bukan klaim bahwa 
 ## 4.0 dan sebelumnya
 - Nama Darfin Bahasa berubah menjadi DarfinLingo; maskot Piko kemudian Wowo; perluasan bahasa regional, kamus dan listening.
 - Data dari ABVD, ASJP, NusaX, materi kurasi dan audio sumber berlisensi. Ganti user recording/simulasi fonetik learner dengan audio publik, suara AI berlabel atau suara perangkat yang cocok.
+
