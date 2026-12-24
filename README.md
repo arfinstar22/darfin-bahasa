@@ -1,37 +1,64 @@
-# DarfinLingo 4.5 · Wowo
+# DarfinLingo 🐸
 
-[Live app](https://darfin-bahasa.pages.dev/) · Indonesian-first language learning with 31 languages, 10,611 entries and curated regional references, including 300 Wakatobi entries.
+Platform belajar bahasa Indonesia-first untuk bahasa dunia dan Nusantara, bersama Wowo, maskot kodok hijau ber-headphone. Dikembangkan oleh Tuan Darfin dengan fokus pelestarian bahasa daerah dan latihan yang menyenangkan. Nama awal proyek Darfin Bahasa; nama produk resmi **DarfinLingo**. Nama repositori dan alamat Pages lama sengaja dipertahankan agar tautan serta pengguna lama tidak putus.
 
-- Four simple navigation destinations. Follow a unit path with 8-entry lessons and module checkpoints, take Expert or Mahir quizzes, type translations and practice listening.
-- Review mistakes, automatically schedule remembered words for later practice and save dictionary entries.
-- Wowo has distinct expressions for thinking, listening, correct or incorrect answers, combos and completion.
-- Audio comes from licensed public recordings, generated language-model clips where available, or matched system voices. No learner recording workflow is included. See [audio notes](docs/AUDIO.md).
-- Web and Java Android native share a versioned catalog and choice generation. Progress is stored separately on each device.
+| Layanan | Akses |
+|---|---|
+| Website / PWA | [darfin-bahasa.pages.dev](https://darfin-bahasa.pages.dev/) |
+| Android resmi | [GitHub Releases](https://github.com/arfinstar22/darfin-bahasa/releases/latest) |
+| Admin Studio | [Studio](https://darfin-bahasa.pages.dev/studio) |
+| Admin materi bawaan | [Studio Library](https://darfin-bahasa.pages.dev/studio-library) |
+| Repo kode | [arfinstar22/darfin-bahasa](https://github.com/arfinstar22/darfin-bahasa) |
 
-## Development
+## Status proyek — 24 Desember 2026 (WITA)
 
-Run `npm test`, `npm run build`, and `npm run dev`. Cloudflare Pages serves the `public` directory. Existing browser storage keys are preserved.
+- Versi semantik kode 4.7.0. Publikasi Android terakhir yang berhasil diverifikasi: v4.7.0-b30, kode 100030. Build b31 gagal pada emulator (Pixel Launcher tidak responsif), sehingga b30 tetap rilis terakhir yang berhasil pada baseline audit.
+- 31 bahasa bawaan, 10.611 entri (12 bahasa dunia, 19 bahasa Nusantara). Wakatobi 300 entri dengan ragam sumber, termasuk Popalia–Binongko dan Tukang Besi Utara/Selatan.
+- Android benar-benar native Java Android Views, bukan WebView. iPhone/iPad menggunakan PWA dengan ikon Wowo di layar utama. Kode SwiftUI diarsipkan, IPA unsigned tidak ditawarkan sebagai installer.
+- Studio web-only untuk admin: buat bahasa baru dari 270 prompt dalam 14 kategori, edit seluruh bahasa bawaan, rekam audio penutur, simpan draf, preview dan publish.
+- Satu nama penutur per bahasa. Kredit nama ditampilkan pada rekaman Studio bahasa daerah di aplikasi utama. Materi dan audio terbit disinkronkan melalui Supabase; aplikasi tidak perlu dibangun ulang setiap penambahan kosakata.
+- Pendaftaran akun admin ditutup pada Auth Supabase dan pada kode antarmuka. Login dan lupa sandi tetap tersedia. Data progres pembelajar lokal per perangkat.
+- Cloudflare Pages dan Supabase Free dipakai untuk menekan biaya. Lihat [status dan batasan](docs/STATUS.md) sebelum menyatakan suatu fitur telah selesai.
 
-Android builds use `bash android/build.sh` with JDK 17 and Android SDK 35. CI signs with the owner-managed key from GitHub Secrets and verifies the APK. Forks without those secrets use a temporary preview key.
+## Mulai pengembangan
 
-[Data attribution](docs/DATA.md) · [Android](docs/ANDROID.md) · [Interface](docs/DESIGN.md)
+Syarat web: Node.js 22+, Python 3 untuk server lokal. Tidak ada instalasi npm tambahan yang diperlukan.
 
-## Unduh dan update Android
+```bash
+npm test
+npm run build
+npm run dev
+```
 
-Tombol Download APK di Beranda mengikuti rilis stabil terbaru di GitHub. Mulai dari 4.4, APK juga memeriksa rilis terbaru dan menyediakan unduhan di dalam aplikasi dengan progres, pembatalan, verifikasi SHA-256 serta tanda tangan, dan konfirmasi pemasangan Android. Workflow main membangun dan merilis setiap perubahan aplikasi yang lolos validasi. Gunakan APK resmi bertanda tangan tetap dari GitHub Releases.
+Buka http://localhost:4173. `npm run build` memvalidasi aset statis. Cloudflare Pages menyajikan direktori `public/`. Jangan membuat ulang frontend dengan framework lain tanpa alasan produk yang jelas.
 
-## iPhone dan iPad (PWA)
-Pasang dari Safari: tombol Install iOS menampilkan petunjuk singkat; pilih Bagikan → Tambahkan ke Layar Utama, aktifkan Buka sebagai App Web jika tersedia, lalu Tambah. Ikon Wowo dan mode standalone digunakan tanpa akun developer atau file IPA. Materi dan audio tetap menggunakan koneksi internet.
-Kode SwiftUI di folder ios dipertahankan untuk pengembangan mendatang, tetapi IPA unsigned tidak lagi dipublikasikan sebagai opsi instalasi.
+Android: JDK 17, Android SDK platform 35, build-tools 35.0.0, Node 22.
 
-## DarfinLingo Studio (4.5)
+```bash
+bash android/build.sh
+```
 
-Open [Studio](https://darfin-bahasa.pages.dev/studio.html), sign in with the existing verified administrator account. Public signups are disabled in Supabase Authentication > Sign In / Providers (Allow new users to sign up = OFF). The allowlist is managed privately in Supabase. Password recovery remains available to the existing administrator. No administrator password or service-role key is committed to this repository.
+Preview lokal akan memakai signing sementara bila kunci resmi tidak tersedia. **Jangan instal preview di atas aplikasi produksi atau meminta pengguna menghapus aplikasi.** APK publik dibuat oleh workflow rilis bertanda tangan tetap dan harus lulus uji upgrade di tempat.
 
-Create a language, add categories from the Indonesian vocabulary template, fill translations provided by a local speaker, record and preview pronunciation, then save your draft. Publishing requires at least eight distinct terms and meanings, all selected rows completed, and consent to distribute the recordings. A published snapshot is visible to learners on web, PWA and Android 4.5+ after an online catalog sync; later drafts remain private until published again. Recordings are mono 16 kHz PCM WAV, up to 12 seconds each. Draft and public copies occupy storage separately.
+## Peta dokumentasi
 
-The dedicated Supabase Free project hosts data and audio; the bundled catalog remains usable if the connection fails. See [schema and access policies](docs/studio/schema.sql). Free quotas and inactivity policies apply.
+| Dokumen | Isi |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Instruksi serah terima untuk AI/developer |
+| [PRD.md](PRD.md) | Tujuan, fitur, pengguna, batasan, kriteria penerimaan dan roadmap |
+| [STATUS.md](docs/STATUS.md) | Baseline produksi, fakta terverifikasi, riwayat dan pekerjaan tersisa |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Komponen, struktur kode, kontrak data, alur sinkronisasi |
+| [Studio & database](docs/studio/README.md) | Admin, draf, rekaman, penerbitan, SQL, keamanan |
+| [OPERATIONS.md](docs/OPERATIONS.md) | Cloudflare, Supabase, release, kuota, backup, troubleshooting |
+| [TESTING.md](docs/TESTING.md) | Matriks tes, langkah QA, batas verifikasi |
+| [ANDROID.md](docs/ANDROID.md) | Native Android, signing, updater dan rilis |
+| [Android developer](android/README.md) | Cara membangun Android |
+| [iOS/PWA](ios/README.md) | Instalasi iPhone/iPad dan status arsip SwiftUI |
+| [AUDIO.md](docs/AUDIO.md) | Sumber audio, izin, pipeline, format, kredit |
+| [DATA.md](docs/DATA.md) | Sumber, lisensi, data dan inventaris |
+| [DESIGN.md](docs/DESIGN.md) | Identitas visual, UX, Wowo dan responsivitas |
+| [CHANGELOG.md](CHANGELOG.md) | Riwayat perubahan yang relevan untuk handoff |
 
-## Materi bawaan di Studio (4.6)
+## Prinsip pemeliharaan
 
-[Kelola bahasa yang sudah terbit](https://darfin-bahasa.pages.dev/studio-library) opens all 31 bundled courses. Find individual entries using language, category, text and human-recording filters. Record or replace a pronunciation, optionally correct a translation, save privately, and publish any number of changed entries (including a single recording). Corrections to the source-language spelling require a matching new recording. The public overlay preserves the original language and card IDs, existing materials, attribution, and device progress. Android 4.6+ and the web/PWA read the published overlays from the existing catalog. Original recordings remain available until a replacement is published. See [database function](docs/studio/builtin-audio.sql).
+Gunakan repositori `main` sebagai sumber kode aktual, Supabase sebagai sumber materi komunitas terbit, dan katalog bawaan sebagai dasar yang tetap tersedia jika sinkronisasi gagal. Pertahankan ID bahasa/kartu, format progres, package Android dan signing key. Jangan mengarang pelafalan, hasil tes, status deploy atau ketersediaan audio. Rahasia dan allowlist admin tidak boleh masuk source control. Semua perubahan fitur harus memperbarui dokumentasi dan dicek di perangkat/target yang relevan.

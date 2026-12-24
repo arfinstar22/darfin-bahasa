@@ -1,15 +1,26 @@
-# DarfinLingo Android
+# Pengembangan Android DarfinLingo
 
-Native Java / Android Views. Android 8.0+ (API 26), target API 35. The shared catalog includes generated speech metadata and licensed recording links. The Android client handles quizzes, typed answers, bookmarks, scheduled review, native audio playback and Wowo animations.
+Android native Java Views, SDK minimum 26, target 35. Package id.darfin.lingo. Dokumen utama: [Android](../docs/ANDROID.md), [Testing](../docs/TESTING.md), [Runbook](../docs/OPERATIONS.md).
 
-Build using JDK 17, Android SDK platform 35, build tools 35.0.0, and Node 22:
+## Persiapan dan build
+JDK 17, Node.js 22, Android SDK (ANDROID_HOME), platform android-35, build-tools 35.0.0. Dari root repo:
+```bash
+npm test
+npm run build
+bash android/build.sh
+```
+Hasil di android/build/DarfinLingo-<versionName>.apk. Nama versi mengikuti env build, versi manifest/package; CI memberi suffix -b dan version code monotonic. Build script menjalankan katalog JSON dari JS/web, compile resources, Java, DEX, zipalign dan sign. Tidak membutuhkan Gradle dependency untuk UI ini.
 
-    bash android/build.sh
+## Signing
+Gunakan CI rilis resmi, bukan key preview. Variabel/secret names di docs/ANDROID.md. Jangan mengekstrak values ke log atau file repo. Build lokal tanpa key resmi hanya untuk emulator/disposable device. Upgrade APK existing memakai package + certificate sama (jangan mengganti key). Jika signer berbeda, jangan menyuruh user uninstall tanpa memahami risiko kehilangan progres.
 
-The APK is written to android/build/DarfinLingo-4.3.0.apk. CI signs with the owner-managed key from the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` repository secrets. Without that key (for example on a fork) the build falls back to a temporary preview key, so different preview builds may require uninstalling the existing app. Uninstalling deletes Android-local learning progress.
+## Source navigation
+- src/main/AndroidManifest.xml: nama package, permission, target SDK, activity, provider.
+- src/main/java/id/darfin/lingo/MainActivity.java: UI dan learning flow.
+- CloudCatalog.java, UiIcon.java, ReactionBurst.java: sync, icon, animation.
+- AppUpdater.java, ReleaseInfo.java, UpdateApkProvider.java: distribusi dan native in-app updater.
+- src/main/res/: tema, PNG native Wowo, icon (aset piko historis tidak menentukan brand).
+- tools/catalog.mjs, smoke.sh, upgrade-check.py: data generation & test.
 
-CI tests installation, navigation, question feedback and compact screens on Android 15. Test playback on physical devices, display sizes, internet interruptions and large text before release.
-
-## Distribusi dan pembaruan
-
-Gunakan rilis resmi GitHub untuk menginstal serta memperbarui DarfinLingo. Build lokal tanpa key pemilik adalah preview pengujian. Workflow main menggunakan key rilis tetap, versi build monotonic, tes, verifikasi sertifikat, dan GitHub Releases. Lihat docs/ANDROID.md untuk alur dan persyaratan update.
+## Rilis dan tes
+Run Android workflow menggunakan emulator API 35, stable key, uji install-r tanpa hilang progress. Baseline b30 stable berhasil; b31 gagal karena launcher emulator tidak responsif (release skipped). Cek [status live](../docs/STATUS.md) sebelum menyatakan APK baru tersedia. Jika ingin rilis perbaikan, diagnosis emulator dulu, jangan skip tes. APK official: https://github.com/arfinstar22/darfin-bahasa/releases/latest. Studio admin tetap di web.
