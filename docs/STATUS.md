@@ -27,7 +27,7 @@ Tidak ada isi draf, nama penutur, email akun, secret atau kata sandi yang ditari
 - Signup telah ditutup. Admin existing dapat masuk kembali dan memakai lupa sandi (login nyata dengan kata sandi pribadi tidak dicoba oleh agen).
 
 ## Perlu dilakukan / diverifikasi
-1. Rilis b31 gagal di emulator. Investigasi atau rerun workflow pada tugas engineering tersendiri; cek versi latest, jangan menyatakan b31 tersedia. Commit dokumentasi ini tidak menyentuh pipeline.
+1. Rilis b31 gagal di emulator. Investigasi atau rerun workflow pada tugas engineering tersendiri; cek versi latest, jangan menyatakan b31 tersedia. Refresh dokumentasi tidak menyentuh pipeline atau source aplikasi; android/README.md cocok dengan path filter sehingga [run 51480671627](https://github.com/arfinstar22/darfin-bahasa/actions/runs/51480671627) terpicu. Pada waktu pencatatan statusnya masih berjalan; cek latest release dan kesimpulan job sebelum menentukan versi baru.
 2. Uji end-to-end menggunakan admin asli dan perangkat HP untuk mikrofon, playback serta Publish setelah penutur memberikan izin. Tes mock dan query rollback sebelumnya sukses; belum ada audio Studio publik pada snapshot.
 3. Cek kualitas sumber lokal oleh penutur, dialek khusus Wakatobi, penulisan Cia-Cia, ragam Muna/Wolio/Lasalimu dan lain-lain. Tidak menganggap data korpus sebagai percakapan fasih.
 4. Cloudflare Worker cron tidak memberi jaminan Supabase Free selalu aktif; cek Logs dan kebijakan provider. Uji restore/backup berkala.
