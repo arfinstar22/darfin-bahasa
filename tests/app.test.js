@@ -5,16 +5,25 @@ import {setTimeout as delay} from 'node:timers/promises';
 
 test('existing profile, navigation, language change, expert choices and audio isolation',async()=>{
  const handlers={},app={innerHTML:'',addEventListener:(key,fn)=>handlers[key]=fn};
+ let shown=0;const newsHandlers={},news={open:false,showModal(){this.open=true;shown++},close(){this.open=false},addEventListener:(key,fn)=>newsHandlers[key]=fn};
+ const list={replaceChildren(...items){this.items=items}},title={textContent:''};
+ const uuid=n=>'12345678-1234-1234-1234-'+String(n).padStart(12,'0');
+ const row={id:uuid(1),document:{name:'Kelas uji lokal',region:'Uji',entries:Array.from({length:8},(_,i)=>({id:uuid(i+10),term:'Kata '+i,meaning:'Arti '+i,category:'Harian'}))}};
  globalThis.window={addEventListener(){},scrollTo(){}};
  globalThis.location={hash:''};
- globalThis.document={addEventListener(){},documentElement:{dataset:{}},querySelector:s=>s==='#app'?app:null,querySelectorAll:()=>[]};
+ globalThis.document={addEventListener(){},documentElement:{dataset:{}},querySelector:s=>({'#app':app,'#language-news-dialog':news,'#language-news-list':list,'#language-news-title':title,'dialog[open]':news.open?news:null}[s]??null),querySelectorAll:()=>[],createElement:()=>({textContent:''})};
  let stored={xp:123,language:'en'};
- globalThis.localStorage={getItem:k=>k==='darfin-bahasa-v1'?JSON.stringify(stored):null,setItem:(k,v)=>stored=JSON.parse(v)};
- globalThis.fetch=async path=>({ok:true,json:async()=>JSON.parse(await readFile(new URL('../public/'+path,import.meta.url),'utf8'))});
+ const other=new Map();
+ globalThis.localStorage={getItem:k=>k==='darfin-bahasa-v1'?JSON.stringify(stored):other.get(k),setItem:(k,v)=>{if(k==='darfin-bahasa-v1')stored=JSON.parse(v);else other.set(k,v)}};
+ globalThis.fetch=async path=>({ok:true,json:async()=>path.includes('/rest/v1/dl_published')?[row]:JSON.parse(await readFile(new URL('../public/'+path,import.meta.url),'utf8'))});
  const click=dataset=>handlers.click({target:{closest:()=>({dataset})}});
  const doAction=action=>click({action});
  await import('../public/app.js');
  for(let i=0;i<100&&app.innerHTML.includes('Menyiapkan materi');i++)await delay(10);
+ for(let i=0;i<100&&!shown;i++)await delay(10);
+ assert.equal(shown,1);assert.equal(list.items[0].textContent,'Kelas uji lokal');
+ newsHandlers.click({target:{closest:()=>({dataset:{news:'dismiss'}})}});
+ assert.equal(news.open,false);
  assert.match(app.innerHTML,/DarfinLingo/);
  assert.match(app.innerHTML,/>123</);
  assert.equal(app.innerHTML.match(/class="nav-item active"/g).length,1);
@@ -40,4 +49,5 @@ test('existing profile, navigation, language change, expert choices and audio is
  assert.ok(Object.keys(stored.reviews).length);
  doAction('next');
  assert.match(app.innerHTML,/2 \/ 8/);
+ await delay(0);assert.equal(shown,1);
 });

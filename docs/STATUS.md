@@ -36,3 +36,6 @@ Tidak ada isi draf, nama penutur, email akun, secret atau kata sandi yang ditari
 
 ## Aturan penutupan tugas
 Catat hasil yang benar-benar teramati, link commit/run/release, tanggal, apa yang belum diuji, dan jangan mengubah ruang lingkup hanya karena backlog tercatat. Dokumen ini harus diperbarui setiap perubahan yang material.
+
+## Perubahan source 4.8.0 (24 Desember 2026 WITA)
+Pengumuman satu kali untuk ID bahasa baru Studio di Web/PWA dan Android; teks dan Wowo, aksi katalog / Nanti saja, penyimpanan lokal; tidak untuk overlay atau koreksi. Tidak ada perubahan database. Source telah diperbarui; deployment Cloudflare dan APK resmi harus diperiksa pada commit/rilis terbaru. Jangan menganggap nomor versi source sebagai bukti publikasi APK. 

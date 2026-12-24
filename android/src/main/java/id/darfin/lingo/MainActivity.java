@@ -32,7 +32,8 @@ public final class MainActivity extends Activity {
     AppUpdater updater;
     ScrollView scroll;
     JSONArray courses,bundledCourses,pendingCloud;
-    boolean cloudLoading;long cloudChecked;
+    boolean cloudLoading,cloudFresh;long cloudChecked;
+    AlertDialog languageNewsDialog;
     JSONObject language;
     ArrayList<JSONObject> round=new ArrayList<>();
     ArrayList<String> answers=new ArrayList<>();
@@ -205,8 +206,9 @@ public final class MainActivity extends Activity {
         new Thread(()->{try{
             JSONArray updated=CloudCatalog.merge(base,CloudCatalog.fetch(this));
             runOnUiThread(()->{cloudLoading=false;if(isDestroyed())return;
+                cloudFresh=true;
                 if(screen.equals("quiz")){pendingCloud=updated;return;}
-                applyCatalog(updated);render();
+                applyCatalog(updated);render();maybeLanguageNews();
             });
         }catch(Exception e){runOnUiThread(()->cloudLoading=false);}}).start();
     }
@@ -214,7 +216,45 @@ public final class MainActivity extends Activity {
         if(screen.equals("quiz")&&step<round.size()){AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Akhiri latihan?").setMessage("XP yang kamu peroleh tetap tersimpan.").setNegativeButton("Lanjutkan",null).setPositiveButton("Akhiri sesi",(d,w)->navigate(target)).create();dialog.show();dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setAllCaps(false);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setAllCaps(false);return;}
         navigate(target);
     }
-    void navigate(String target){stopAudio();entering=!screen.equals(target)||target.equals("quiz");screen=target;query="";savedFilter=false;if(!screen.equals("quiz")&&pendingCloud!=null){applyCatalog(pendingCloud);pendingCloud=null;}hideKeyboard();render();if(target.equals("catalog")||target.equals("home"))refreshCloud(false);}
+    void navigate(String target){stopAudio();entering=!screen.equals(target)||target.equals("quiz");screen=target;query="";savedFilter=false;if(!screen.equals("quiz")&&pendingCloud!=null){applyCatalog(pendingCloud);pendingCloud=null;}hideKeyboard();render();if(target.equals("catalog")||target.equals("home")){refreshCloud(false);maybeLanguageNews();}}
+    /** Announce each validated Studio course ID once; never interrupt a lesson. */
+    void maybeLanguageNews(){
+        if(!foreground||!cloudFresh||courses==null||isFinishing()||isDestroyed()||!hasWindowFocus()
+            ||!(screen.equals("home")||screen.equals("catalog"))||languageNewsDialog!=null)return;
+        Set<String> seen=new HashSet<>(prefs.getStringSet("news.seen.v1",Collections.emptySet()));
+        ArrayList<String> names=new ArrayList<>();
+        for(int i=0;i<courses.length();i++){
+            JSONObject course=courses.optJSONObject(i);if(course==null)continue;
+            String cid=id(course);
+            if(cid.startsWith("studio-")&&CloudCatalog.uuid(cid.substring(7))&&seen.add(cid))names.add(course.optString("name"));
+        }
+        if(names.isEmpty())return;
+        LinearLayout body=column();body.setPadding(dp(22),dp(16),dp(22),dp(4));
+        body.setGravity(Gravity.CENTER_HORIZONTAL);
+        body.addView(frog(112,"happy"),size(112,112));
+        TextView title=strong(names.size()==1?"Bahasa baru hadir!":names.size()+" bahasa baru hadir!",24,INK);
+        title.setGravity(Gravity.CENTER);add(body,title,8);
+        TextView message=text("Wowo punya kelas baru untukmu. Yuk, kenali bahasa berikut!",14,MUTED,false);
+        message.setGravity(Gravity.CENTER);add(body,message,8);
+        ScrollView listScroll=new ScrollView(this);listScroll.setFillViewport(false);
+        LinearLayout list=column();
+        for(String name:names){TextView item=strong(name,16,INK);item.setPadding(dp(14),dp(10),dp(14),dp(10));item.setBackground(box(MINT,12));add(list,item,6);}
+        listScroll.addView(list,new ScrollView.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams lp=size(-1,names.size()>3?156:-2);lp.topMargin=dp(12);body.addView(listScroll,lp);
+        // Save before presenting, so rotation, Back, or force-close cannot repeat the news.
+        if(!prefs.edit().putStringSet("news.seen.v1",seen).commit())return;
+        AlertDialog dialog=new AlertDialog.Builder(this).setView(body)
+            .setNegativeButton("Nanti saja",null)
+            .setPositiveButton("Lihat bahasa",(d,w)->navigate("catalog")).create();
+        languageNewsDialog=dialog;
+        dialog.setOnDismissListener(d->languageNewsDialog=null);
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setAllCaps(false);
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setAllCaps(false);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(GREEN);
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(MUTED);
+    }
+    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused&&prefs!=null)handler.post(this::maybeLanguageNews);}
     void hideKeyboard(){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);}
     @Override public void onBackPressed(){if(language==null||screen.equals("home"))super.onBackPressed();else go(screen.equals("quiz")?origin:"home");}
     @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);if(language!=null&&!screen.equals("quiz")){entering=false;render();}}
@@ -525,7 +565,7 @@ public final class MainActivity extends Activity {
         action(page,"NusaX",WHITE,()->open("https://github.com/IndoNLP/nusax"));
         action(page,"Lisensi CC BY 4.0",WHITE,()->open("https://creativecommons.org/licenses/by/4.0/"));
     }
-    @Override protected void onResume(){super.onResume();foreground=true;if(updater!=null)updater.onResume();refreshCloud(false);}
+    @Override protected void onResume(){super.onResume();foreground=true;if(updater!=null)updater.onResume();refreshCloud(false);maybeLanguageNews();}
     @Override protected void onPause(){if(updater!=null)updater.onPause();foreground=false;stopAudio();super.onPause();}
-    @Override protected void onDestroy(){if(updater!=null)updater.destroy();stopAudio();if(tts!=null)tts.shutdown();handler.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override protected void onDestroy(){if(updater!=null)updater.destroy();if(languageNewsDialog!=null)languageNewsDialog.dismiss();stopAudio();if(tts!=null)tts.shutdown();handler.removeCallbacksAndMessages(null);super.onDestroy();}
 }

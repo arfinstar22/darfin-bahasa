@@ -2,6 +2,12 @@
 
 Riwayat ringkas berdasarkan repo dan percakapan pengembangan; bukan klaim bahwa semua versi historis masih didistribusikan.
 
+## 4.8.0 — pengumuman bahasa baru
+- Web/PWA dan Android native menampilkan pengumuman Wowo untuk kelas Studio baru yang valid setelah sinkronisasi publik sukses; satu kali per ID bahasa, per profil browser/per instalasi.
+- Beberapa bahasa baru digabung dalam satu dialog, dengan Lihat bahasa dan Nanti saja. Tidak mengganggu kuis; koreksi, rekaman tambahan dan overlay bahasa bawaan tidak mengulang dialog.
+- Tidak ada perubahan database, akun pengguna, izin push, atau biaya baru. Kuis otomatis dari term/arti; listening hanya dari entri bersuara.
+- Status rilis resmi ditentukan oleh CI, bukan perubahan nomor versi source.
+
 ## Dokumentasi (24 Desember 2026 WITA)
 - Konsolidasi PRD, AGENTS, status produksi, arsitektur, Studio, security, operasi, test, Android, PWA, audio, data dan design.
 - Memisahkan kesiapan source, deployment dan release. Tidak mengubah kode aplikasi atau schema.
