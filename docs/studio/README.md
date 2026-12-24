@@ -107,3 +107,6 @@ Katalog publik otomatis disinkronkan oleh web/PWA dan Android. Kuis pilihan gand
 
 ## Perekaman dengan countdown
 Tekan Rekam → tunggu mikrofon siap/izin → hitungan mundur 3–2–1 → tombol merah Bicara sekarang. Ketuk tombol saat countdown untuk membatalkan, saat merekam untuk berhenti; otomatis stop setelah 12 detik aktif. Hening awal/akhir dipangkas secara konservatif, jeda internal tetap ada. Simpan hanya setelah validasi suara dan encoding; rekaman lama tetap ada jika proses gagal. Preview sebelum publish.
+
+## Android native Studio (local-first)
+See [Android Studio implementation](../../android-studio/README.md). Unlike web autosave, the native app stores drafts and audio privately on the device; Supabase receives writes only on explicit Publish after consent. Existing cloud drafts can be imported; authenticated admin is reverified before publication. Initial login and import require connectivity, device-local editing/recording work offline. Distinct package and release workflow. Unpublished local work is lost if the app's data is deleted.

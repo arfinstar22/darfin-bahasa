@@ -74,3 +74,6 @@ P3: akun pembelajar/sync lintas perangkat, kolaborator dokumentasi ber-role mini
 ## 7. Definition of done
 
 Kriteria FR diuji, tidak ada klaim melebihi bukti, tidak membuat data palsu publik, semua tes yang relevan lulus, akses auth dan sumber data aman, deploy tepat, release benar-benar tersedia bila diperlukan, perubahan kontrak dan keterbatasan dicatat. Persetujuan pemilik dibutuhkan untuk biaya, akses baru, perubahan desain besar, penghapusan data atau publikasi konten yang tidak memiliki izin.
+
+## Studio Android (1.0.0 preview)
+A separate native Android admin app with local-first drafts and recordings, initial verified admin login, optional import, 31 bundled languages and template editor, live amplitude waveform after 3–2–1, 12-second capture, edge trim, local playback, explicit Publish with consent and conflict detection. No changes to learner APK or Supabase schema. Release requires CI signature and emulator login; physical microphone and production publish require owner QA. Web Studio remains available.

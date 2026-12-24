@@ -11,3 +11,5 @@ android/build/
 ios/Generated/
 ios/build/
 **/xcuserdata/
+
+android-studio/build/

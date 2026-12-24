@@ -1,0 +1,83 @@
+name: DarfinLingo Studio Android
+on:
+  push:
+    branches: [main]
+    paths: ['android-studio/**', '.github/workflows/studio-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: darfinlingo-studio-android
+  cancel-in-progress: false
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Test local PCM and catalogue
+        run: bash android-studio/tools/test.sh
+      - name: Prepare SDK and signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ ! -f "$ANDROID_HOME/build-tools/35.0.0/aapt2" ] || [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+          test -n "$KEYSTORE_BASE64"
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/studio.jks"
+          printf 'DARFIN_KEYSTORE=%s\nSTUDIO_VERSION_NAME=1.0.0-b%s\nSTUDIO_VERSION_CODE=%s\n' "$RUNNER_TEMP/studio.jks" "$GITHUB_RUN_NUMBER" "$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - name: Build and verify Studio APK
+        env:
+          DARFIN_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          DARFIN_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          DARFIN_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash android-studio/build.sh
+      - name: Delete temporary signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/studio.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Studio-signed-APK
+          path: android-studio/build/DarfinLingo-Studio.apk
+      - name: Native login smoke test
+        timeout-minutes: 10
+        run: bash android-studio/tools/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Studio-screens
+          path: android-studio/build/studio-login.png
+          if-no-files-found: ignore
+  release:
+    needs: apk
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Studio-signed-APK
+          path: dist
+      - name: Publish separate Studio preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="studio-v1.0.0-b$GITHUB_RUN_NUMBER"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Studio release already published."
+            exit 0
+          fi
+          gh release create "$tag" dist/DarfinLingo-Studio.apk --target "$GITHUB_SHA" --prerelease --latest=false --title "DarfinLingo Studio 1.0.0-b$GITHUB_RUN_NUMBER" --notes "Android native admin Studio, local-first. Preview: physical microphone and real administrator publish require device QA. Separate package, no change to learner latest release."

@@ -40,3 +40,8 @@ Riwayat ringkas berdasarkan repo dan percakapan pengembangan; bukan klaim bahwa 
 ## 4.0 dan sebelumnya
 - Nama Darfin Bahasa berubah menjadi DarfinLingo; maskot Piko kemudian Wowo; perluasan bahasa regional, kamus dan listening.
 - Data dari ABVD, ASJP, NusaX, materi kurasi dan audio sumber berlisensi. Ganti user recording/simulasi fonetik learner dengan audio publik, suara AI berlabel atau suara perangkat yang cocok.
+
+## DarfinLingo Studio Android 1.0.0 preview (separate package)
+- Native admin app with one speaker per language, local-only drafts and PCM WAV capture, templates, bundled course editing and authenticated cloud import.
+- 3–2–1 countdown then live amplitude waveform; audio stays local until explicit Publish. Consent, conflict checks and existing RPC; no new backend schema.
+- Dedicated signing/build/smoke/release workflow with a separate prerelease tag, never replacing learner latest.

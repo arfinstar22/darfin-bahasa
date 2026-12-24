@@ -1,0 +1,10 @@
+import fs from 'node:fs/promises';
+import {loadBuiltinCatalog} from '../../public/studio-builtin-data.js';
+import {BUILTIN_IDS} from '../../public/studio-builtin-ids.js';
+import {TEMPLATE} from '../../public/studio-template.js';
+const path=process.argv[2];
+const data=await loadBuiltinCatalog(async url=>({ok:true,json:async()=>JSON.parse(await fs.readFile('public/'+url.slice(2),'utf8'))}));
+const catalog=data.map(l=>({id:l.id,rowId:BUILTIN_IDS[l.id],name:l.name,group:l.group,items:l.items.map(c=>({id:c.id,term:c.term,meaning:c.meaning,category:c.category,variety:c.variety||'',audio:!!c.audio}))}));
+await fs.mkdir(path,{recursive:true});await fs.writeFile(path+'/catalog.json',JSON.stringify(catalog));await fs.writeFile(path+'/template.json',JSON.stringify(TEMPLATE));
+if(catalog.length!==31||catalog.some(l=>!l.rowId))throw Error('Invalid Studio catalog');
+console.log(catalog.length+' Studio courses');
